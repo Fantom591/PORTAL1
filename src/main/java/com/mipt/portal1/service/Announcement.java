@@ -1,4 +1,4 @@
-package org.example;
+package com.mipt.portal1.service;
 
 import java.time.LocalDateTime;
 

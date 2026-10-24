@@ -1,4 +1,4 @@
-package org.example;
+package com.mipt.portal1.util;
 
 import java.util.Scanner;
 import java.util.regex.Pattern;

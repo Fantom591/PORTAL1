@@ -1,11 +1,13 @@
-package org.example;
+package com.mipt.portal1.service;
+
+import com.mipt.portal1.model.User;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
 
-public class Authorization {
-    private static Map<String, User> PostgreSQL = new HashMap<>(); //вместо неё данные получаем с бд
+public class AuthenticationService {
+    private static Map<String, User> postgreSQL = new HashMap<>(); //вместо неё данные получаем с бд
     private static Scanner scan = new Scanner(System.in);// должен передаваться в фукцию
 
     private static String scan() {
@@ -31,7 +33,7 @@ public class Authorization {
             }
             print("Введите вашу почту: ");
             email = scan();
-            if (PostgreSQL.containsKey(email)) {
+            if (postgreSQL.containsKey(email)) {
                 break;
             } else {
                 println("Ошибка: Такого пользователя нет");
@@ -39,7 +41,7 @@ public class Authorization {
                 println("Осталось " + Amountoftry + " попыток");
             }
         }
-        User user = PostgreSQL.get(email);
+        User user = postgreSQL.get(email);
         while (true) {
             if (Amountoftry == 0) {
                 println("Ваши попытки истекли\n" +
@@ -61,10 +63,11 @@ public class Authorization {
     }
 
     private static User createAccount() {
-        int Amountoftry = 3;
+        int amountOfTry = 3;
         String email;
+
         while (true) {
-            if (Amountoftry == 0) {
+            if (amountOfTry == 0) {
                 println("Ваши попытки истекли\n" +
                         "ВЫ ЗАБЛОКИРОВАНЫ!!!");
                 return null;
@@ -72,16 +75,16 @@ public class Authorization {
             print("Введите почту: ");
             email = scan();
             if (email.matches(".+@phystech.edu")) {
-                if (PostgreSQL.containsKey(email)) {
+                if (postgreSQL.containsKey(email)) {
                     println("Ошибка: Аккаунт уже существует");
-                    Amountoftry--;
-                    println("Осталось " + Amountoftry + " попыток");
+                    amountOfTry--;
+                    println("Осталось " + amountOfTry + " попыток");
                 } else
                     break;
             } else {
                 println("Ошибка: логин должен соответствовать почте Физтеха");
-                Amountoftry--;
-                println("Осталось " + Amountoftry + " попыток");
+                amountOfTry--;
+                println("Осталось " + amountOfTry + " попыток");
             }
         }
         print("Введите пароль: ");
@@ -90,7 +93,7 @@ public class Authorization {
         String Name = scan();
         String contact;
         while (true) {
-            if (Amountoftry == 0) {
+            if (amountOfTry == 0) {
                 println("Ваши попытки истекли\n" +
                         "ВЫ ЗАБЛОКИРОВАНЫ!!!");
                 return null;
@@ -101,13 +104,13 @@ public class Authorization {
                 break;
             } else {
                 println("Ошибка: Тэг юз начинается с @");
-                Amountoftry--;
-                println("Осталось " + Amountoftry + " попыток");
+                amountOfTry--;
+                println("Осталось " + amountOfTry + " попыток");
             }
         }
         int roomnum = 0;
         while (true) {
-            if (Amountoftry == 0) {
+            if (amountOfTry == 0) {
                 println("Ваши попытки истекли\n" +
                         "ВЫ ЗАБЛОКИРОВАНЫ!!!");
                 return null;
@@ -122,18 +125,16 @@ public class Authorization {
                 break;
             }
             println("Ошибка: Некорректные данные");
-            Amountoftry--;
-            println("Осталось " + Amountoftry + " попыток");
+            amountOfTry--;
+            println("Осталось " + amountOfTry + " попыток");
         }
         print("Напишите о себе: ");
         scan.nextLine();
         String description = scan.nextLine();
         //отправляем пользователя в БД
         User user = new User(Name, description, roomnum, contact, email, password);
-        PostgreSQL.put(email, user);
+        postgreSQL.put(email, user);
         return user;
-
-
     }
 
     public static User start() {
@@ -151,7 +152,7 @@ public class Authorization {
             user = null;
         if (user != null) {
             println(("Успешный вход\n" +
-                    "Здравствуйте " + user.getName()));
+                     "Здравствуйте " + user.getName()));
             println(user.toString());
         } else {
             println("До свидания");

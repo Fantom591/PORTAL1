@@ -1,4 +1,6 @@
-package org.example;
+package com.mipt.portal1.model;
+
+import com.mipt.portal1.service.Announcement;
 
 public class Item extends Announcement {
     private String rentCondition;

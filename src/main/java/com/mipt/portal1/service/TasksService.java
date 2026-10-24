@@ -1,11 +1,11 @@
-package org.example;
+package com.mipt.portal1.service;
 
-public class ServiceTask extends Announcement {
+public class TasksService extends Announcement {
     private String category;
     private String paymentType;
     private int rating;
 
-    public ServiceTask(String id, String authorId, String title, String description, String category, String paymentType, int rating) {
+    public TasksService(String id, String authorId, String title, String description, String category, String paymentType, int rating) {
         super(id, authorId, title, description);
         this.category = category;
         this.paymentType = paymentType;

@@ -1,4 +1,4 @@
-package org.example;
+package com.mipt.portal1.model;
 
 public class User {
     private static int Nid = 0;//берётся из БД
