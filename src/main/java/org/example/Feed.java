@@ -33,10 +33,10 @@ public class Feed {
             loadAnnouncementsFromDB((leftMostIndex + rightMostIndex) / 2, index);
         }
         clearConsole();
-        final String LEFT_HEADER_MESSAGE = "==================== PAGE ";
-        final String RIGHT_HEADER_MESSAGE = " ====================\n";
-        StringBuilder stringBuilder = new StringBuilder(LEFT_HEADER_MESSAGE);
-        stringBuilder.append(index + 1).append(RIGHT_HEADER_MESSAGE);
+        final String leftHeaderMessage = "==================== PAGE ";
+        final String rightHeaderMessage = " ====================\n";
+        StringBuilder stringBuilder = new StringBuilder(leftHeaderMessage);
+        stringBuilder.append(index + 1).append(rightHeaderMessage);
         stringBuilder.append(announcements.get(index - leftMostIndex).toString());
         System.out.println(stringBuilder.toString());
     }

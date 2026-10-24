@@ -5,10 +5,10 @@ import java.util.regex.Pattern;
 
 public class InputReader {
     private static final Scanner scanner = new Scanner(System.in);
-    private static final String endMarks = ".?!";
-    private static final String escapeMessage = "Для отмены введите esc.";
-    private static final String invalidInputMessage = "Введенные данные некорректны.";
-    private static final String escapeCommand = "esc.";
+    private static final String END_MARKS = ".?!";
+    private static final String ESCAPE_MESSAGE = "Для отмены введите esc.";
+    private static final String INVALID_INPUT_MESSAGE = "Введенные данные некорректны.";
+    private static final String ESCAPE_COMMAND = "esc";
 
     public static String read(String message, String validInputRegex, int maxCycles){
         StringBuilder stringBuilder = null;
@@ -17,21 +17,21 @@ public class InputReader {
             validInputPattern = Pattern.compile(validInputRegex);
         if(message != null && !message.isEmpty()) {
             stringBuilder = new StringBuilder(message);
-            if (endMarks.indexOf(message.charAt(message.length() - 1)) == -1)
+            if (END_MARKS.indexOf(message.charAt(message.length() - 1)) == -1)
                 stringBuilder.append('.');
-            stringBuilder.append(" ").append(escapeMessage);
+            stringBuilder.append(" ").append(ESCAPE_MESSAGE);
         }
         else {
-            stringBuilder = new StringBuilder(escapeMessage);
+            stringBuilder = new StringBuilder(ESCAPE_MESSAGE);
         }
         for(; maxCycles>0; --maxCycles){
             System.out.println(stringBuilder.toString());
             String input = scanner.nextLine();
-            if(input.equals(escapeCommand))
+            if(input.equals(ESCAPE_COMMAND))
                 return null;
             if (validInputPattern.matcher(input).matches())
                 return input;
-            System.out.println(invalidInputMessage);
+            System.out.println(INVALID_INPUT_MESSAGE);
         }
         return null;
     }
