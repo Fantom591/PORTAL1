@@ -37,7 +37,7 @@ public class Feed {
         final String rightHeaderMessage = " ====================\n";
         StringBuilder stringBuilder = new StringBuilder(leftHeaderMessage);
         stringBuilder.append(index + 1).append(rightHeaderMessage);
-        stringBuilder.append(announcements.get(index - leftMostIndex).toString());
+        stringBuilder.append(announcements.get(index - leftMostIndex).toDetailedString());
         System.out.println(stringBuilder.toString());
     }
 
