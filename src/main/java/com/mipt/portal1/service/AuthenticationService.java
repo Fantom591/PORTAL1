@@ -1,13 +1,19 @@
-package org.example;
+package com.mipt.portal1.service;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Scanner;
 
+import com.mipt.portal1.Controller.PostgreSQL;
+import com.mipt.portal1.model.User;
 import at.favre.lib.crypto.bcrypt.BCrypt;
 
-
 public class AuthenticationService {
+    public static String hashPassword(String plainPassword) {
+        return BCrypt.withDefaults().hashToString(12, plainPassword.toCharArray());
+    }
+    public static boolean checkPassword(String plainPassword, String storedHash) {
+        BCrypt.Result result = BCrypt.verifyer().verify(plainPassword.toCharArray(), storedHash);
+        return result.verified;
+    }
     private static Scanner scan = new Scanner(System.in);// должен передаваться в фукцию
 
     private static String scan() {
@@ -59,7 +65,7 @@ public class AuthenticationService {
                 println("Осталось " + amountOfTry + " попыток");
             }
         }
-        return PostgreSQL.getUser(email);
+        return PostgreSQL.getUser(PostgreSQL.getID(email));
     }
 
     private static User createAccount() {
@@ -133,8 +139,6 @@ public class AuthenticationService {
         User user = new User(PostgreSQL.getNewID(), name, email, description, roomNum, contact, 3);
         PostgreSQL.addUser(user, hashPassword(password));
         return user;
-
-
     }
 
     public static User start() {

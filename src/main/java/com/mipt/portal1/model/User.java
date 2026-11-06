@@ -60,7 +60,7 @@ public class User {
                 "Description: " + description + "\n" +
                 "RoomNum:     " + String.valueOf(roomNum) + "\n" +
                 "Contact:     " + contact + "\n" +
-                "Rating:      " + String.valueOf(rating)
+                "Rating:      " + String.valueOf(rating) + "\n"
         );
     }
 }
