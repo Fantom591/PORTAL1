@@ -1,12 +1,14 @@
-package com.mipt.portal1.service;
+package com.mipt.portal1.model;
 
-public class TasksService extends Announcement {
-    private String category;
-    private String paymentType;
-    private int rating;
+import java.time.LocalDateTime;
 
-    public TasksService(String id, String authorId, String title, String description, String category, String paymentType, int rating) {
-        super(id, authorId, title, description);
+public class Task extends Announcement {
+    protected String category;
+    protected String paymentType;
+    protected int rating;
+
+    public Task (String id, String authorId, String title, String description, String status, LocalDateTime createdAt, String category, String paymentType, int rating) {
+        super(id, authorId, title, description, status, createdAt);
         this.category = category;
         this.paymentType = paymentType;
         this.rating = rating;

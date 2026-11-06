@@ -1,10 +1,10 @@
 package com.mipt.portal1.model;
 
-import com.mipt.portal1.service.Announcement;
+import java.time.LocalDateTime;
 
 public class News extends Announcement {
-    public News(String id, String authorId, String title, String description) {
-        super(id, authorId, title, description);
+    public News(String id, String authorId, String title, String description, String status, LocalDateTime createdAt) {
+        super(id, authorId, title, description, status, createdAt);
     }
 
     @Override
