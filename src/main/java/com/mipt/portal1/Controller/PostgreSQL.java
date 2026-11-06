@@ -1,7 +1,10 @@
-package org.example;
+package com.mipt.portal1.Controller;
 
 import java.sql.*;
 import java.util.*;
+
+import com.mipt.portal1.*;
+import com.mipt.portal1.model.User;
 
 public class PostgreSQL {
     //  здесь нужно ввести данные своей бд
@@ -28,6 +31,10 @@ public class PostgreSQL {
         return !"".equals(executeQuery("SELECT ID FROM users WHERE email='" + email + "'"));
     }
 
+    public static String getEmail(int id) {
+        return executeQuery("SELECT email FROM users WHERE id='" + id + "'");
+    }
+
     public static String getPassword(String email) {
         return executeQuery("SELECT passwordhash FROM users WHERE email='" + email + "'");
     }
@@ -36,33 +43,33 @@ public class PostgreSQL {
         return Integer.valueOf(executeQuery("SELECT id FROM users WHERE email='" + email + "'"));
     }
 
-    public static String getName(String email) {
-        return executeQuery("SELECT name FROM users WHERE email='" + email + "'");
+    public static String getName(int id) {
+        return executeQuery("SELECT name FROM users WHERE id='" + id + "'");
     }
 
-    public static String getDescription(String email) {
-        return executeQuery("SELECT description FROM users WHERE email='" + email + "'");
+    public static String getDescription(int id) {
+        return executeQuery("SELECT description FROM users WHERE id='" + id + "'");
     }
 
-    public static int getRoomNum(String email) {
-        return Integer.valueOf(executeQuery("SELECT roomnum FROM users WHERE email='" + email + "'"));
+    public static int getRoomNum(int id) {
+        return Integer.valueOf(executeQuery("SELECT roomnum FROM users WHERE id='" + id + "'"));
     }
 
-    public static String getContact(String email) {
-        return executeQuery("SELECT contact FROM users WHERE email='" + email + "'");
+    public static String getContact(int id) {
+        return executeQuery("SELECT contact FROM users WHERE id='" + id + "'");
     }
 
-    public static int getRating(String email) {
-        return Integer.valueOf(executeQuery("SELECT rating FROM users WHERE email='" + email + "'"));
+    public static int getRating(int id) {
+        return Integer.valueOf(executeQuery("SELECT rating FROM users WHERE id='" + id + "'"));
     }
 
-    public static User getUser(String email) {
-        int id = getID(email);
-        String name = getName(email);
-        String description = getDescription(email);
-        int roomNum = getRoomNum(email);
-        String contact = getContact(email);
-        int rating = getRating(email);
+    public static User getUser(int id) {
+        String email = getEmail(id);
+        String name = getName(id);
+        String description = getDescription(id);
+        int roomNum = getRoomNum(id);
+        String contact = getContact(id);
+        int rating = getRating(id);
         return new User(id, name, email, description, roomNum, contact, rating);
     }
 
@@ -128,19 +135,7 @@ public class PostgreSQL {
 
             ResultSetMetaData meta = rs.getMetaData();
             int columnCount = meta.getColumnCount();
-            /*while (rs.next()) {
-                System.out.println(rs.getString(1));
-            }*/
-            /*while (rs.next()) {
-                StringBuilder row = new StringBuilder();
-                for (int i = 1; i <= columnCount; i++) {
-                    row.append(meta.getColumnName(i))
-                        .append(" = ")
-                        .append(rs.getString(i))
-                        .append(" | ");
-                }
-                System.out.println(row);
-            }*/
+
             // 1. Имена колонок
             List<String> headers = new ArrayList<>();
             for (int i = 1; i <= columnCount; i++) {
