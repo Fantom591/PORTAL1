@@ -1,5 +1,6 @@
 package com.mipt.portal1;
 
+import com.mipt.portal1.Controller.PostgreSQL;
 import com.mipt.portal1.model.User;
 import com.mipt.portal1.service.AuthenticationService;
 
