@@ -1,5 +1,7 @@
 package com.mipt.portal1.model;
 
+import com.mipt.portal1.model.announcement.Announcement;
+
 import java.util.List;
 
 public class Feed {
