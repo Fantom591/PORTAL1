@@ -2,7 +2,7 @@ package com.mipt.portal1.service;
 
 import java.util.Scanner;
 
-import com.mipt.portal1.Controller.PostgreSQL;
+import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.model.User;
 import at.favre.lib.crypto.bcrypt.BCrypt;
 

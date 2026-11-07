@@ -1,6 +1,6 @@
 package com.mipt.portal1.service;
 
-import com.mipt.portal1.Controller.PostgreSQL;
+import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.model.User;
 import com.mipt.portal1.model.announcement.*;
 import com.mipt.portal1.util.InputReader;
