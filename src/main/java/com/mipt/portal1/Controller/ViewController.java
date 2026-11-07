@@ -1,16 +1,17 @@
 package com.mipt.portal1.Controller;
 
+import com.mipt.portal1.model.AnnouncementTableName;
 import com.mipt.portal1.model.Feed;
 import com.mipt.portal1.model.User;
-import com.mipt.portal1.model.announcement.Announcement;
 import com.mipt.portal1.service.AnnouncementService;
+import com.mipt.portal1.service.FeedService;
 import com.mipt.portal1.util.InputReader;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class ViewController {
     private final User currentUser;
-    private static final int PAGE_LIMIT = 5;
     private static final int MAX_CYCLES = 5;
 
     public ViewController(User currentUser) {
@@ -54,50 +55,44 @@ public class ViewController {
     }
 
     private void openItemsFeed() {
-        browseFeed("items", "ЛЕНТА ВЕЩЕЙ");
+        browseFeed(AnnouncementTableName.ITEMS, "ЛЕНТА ВЕЩЕЙ");
     }
 
     private void openNewsFeed() {
-        browseFeed("news", "ЛЕНТА НОВОСТЕЙ");
+        browseFeed(AnnouncementTableName.NEWS, "ЛЕНТА НОВОСТЕЙ");
     }
 
     private void openTasksFeed() {
-        browseFeed("tasks", "ЛЕНТА ЗАДАЧ");
+        browseFeed(AnnouncementTableName.TASKS, "ЛЕНТА ЗАДАЧ");
     }
 
-    private void browseFeed(String tableName, String feedTitle) {
-        int currentFirstId = 0;
-
+    private void browseFeed(AnnouncementTableName tableName, String feedTitle) {
+        final String nextCmd = "next";
+        final String prevCmd = "prev";
+        final String backCmd = "back";
+        Feed feed = FeedService.createFeed(tableName);
         while (true) {
             clearConsole();
             System.out.println("=== " + feedTitle + " ===");
-            List<Announcement> announcements = PostgreSQL.getNextPage(currentFirstId, PAGE_LIMIT, tableName);
+            System.out.println(feed.toString());
 
-            if (announcements.isEmpty()) {
-                System.out.println("Записей не найдено.");
-            } else {
-                Feed feed = new Feed(announcements);
-                System.out.print(feed);
-            }
-
+            List<String> commands = new ArrayList<>();
             System.out.println("\nКоманды:");
-            System.out.println("next - Следующая страница (Вправо)");
-            System.out.println("prev - Предыдущая страница (Влево)");
-            System.out.println("back - Назад в главное меню");
-
-            String action = InputReader.readLine("Введите команду:", "^(next|prev|back)$", MAX_CYCLES);
-            if (action == null || action.equalsIgnoreCase("back")) break;
-
-            String lowerAction = action.toLowerCase();
-            if (lowerAction.equals("next")) {
-                if (!announcements.isEmpty()) currentFirstId = announcements.get(announcements.size() - 1).getId();
-                else System.out.println("Достигнут конец ленты.");
-            } else if (lowerAction.equals("prev")) {
-                if (!announcements.isEmpty() && announcements.get(0).getId() > 1) {
-                    List<Announcement> prevPage = PostgreSQL.getPreviousPage(announcements.get(0).getId(), PAGE_LIMIT, tableName);
-                    if (!prevPage.isEmpty()) currentFirstId = prevPage.get(0).getId() - 1;
-                } else currentFirstId = 0;
+            if(FeedService.hasNext(feed)){
+                commands.add(nextCmd);
+                System.out.println(nextCmd + " - Следующая страница (Вправо)");
             }
+            if(FeedService.hasPrev(feed)){
+                commands.add(prevCmd);
+                System.out.println(prevCmd + " - Предыдущая страница (Влево)");
+            }
+            commands.add(backCmd);
+            System.out.println(backCmd + " - Назад в главное меню");
+
+            String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+            if (action == null || action.equals(backCmd)) break;
+            if(action.equals(nextCmd)) feed = FeedService.next(feed);
+            else if(action.equals(prevCmd)) feed = FeedService.prev(feed);
         }
     }
 
