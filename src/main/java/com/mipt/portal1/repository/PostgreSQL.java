@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 import com.mipt.portal1.model.AnnouncementTableName;
+import com.mipt.portal1.model.Notification;
 import com.mipt.portal1.model.User;
 import com.mipt.portal1.model.announcement.*;
 
@@ -158,6 +159,15 @@ public class PostgreSQL {
                 "'" + task.getCategory() + "', " +
                 "'" + task.getPaymentType() + "', " +
                 task.getRating() + ")");
+    }
+
+    public static int addNotification(Notification notification) {
+        return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
+                "VALUES (" +
+                notification.getUserId() + ", " +
+                "'" + notification.getTitle() + "', " +
+                "'" + notification.getMessage() + "', " +
+                notification.getStatus() + ")");
     }
 
     public static List<Announcement> getFirstPage(int limit, AnnouncementTableName tableName) {
