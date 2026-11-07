@@ -1,16 +1,19 @@
 package com.mipt.portal1.Controller;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.*;
 
-import com.mipt.portal1.*;
 import com.mipt.portal1.model.User;
+import com.mipt.portal1.model.announcement.*;
 
 public class PostgreSQL {
   //  здесь нужно ввести данные своей бд
   private static final String URL = "jdbc:postgresql://localhost:5432/portal";
   private static final String USER = "postgres";
   private static final String PASSWORD = "0";
+
+  private PostgreSQL(){}
 
   // SELECT
   static private String executeQuery(String sql) {
@@ -89,11 +92,16 @@ public class PostgreSQL {
   private static int executeUpdate(String sql) {
     try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
          Statement stmt = conn.createStatement()) {
-      return stmt.executeUpdate(sql);
+      stmt.executeUpdate(sql, Statement.RETURN_GENERATED_KEYS);
+      try (ResultSet rs = stmt.getGeneratedKeys()) {
+        if (rs.next()) {
+          return rs.getInt(1);
+        }
+      }
     } catch (SQLException e) {
       e.printStackTrace();
-      return 0;
     }
+    return -1;
   }
 
   public static void addUser(User user, String password) {
@@ -107,6 +115,104 @@ public class PostgreSQL {
       "'" + password + "', " +
       "'" + user.getRating() + "')");
 
+  }
+
+  public static int addAnnouncement(Announcement announcement) {
+    if (announcement instanceof Item) {
+      return addItem((Item) announcement);
+    } else if (announcement instanceof News) {
+      return addNews((News) announcement);
+    } else if (announcement instanceof Task) {
+      return addTask((Task) announcement);
+    } else {
+      throw new IllegalArgumentException("Unknown announcement type");
+    }
+  }
+
+  public static int addItem(Item item) {
+    return executeUpdate("INSERT INTO items (author_id, title, description, status, created_at, rent_condition, location) " +
+            "VALUES (" +
+            item.getAuthorId() + ", " +
+            "'" + item.getTitle() + "', " +
+            "'" + item.getDescription() + "', " +
+            "'" + item.getStatus() + "', " +
+            "'" + item.getCreatedAt() + "', " +
+            "'" + item.getRentCondition() + "', " +
+            "'" + item.getLocation() + "')");
+  }
+
+  public static int addNews(News news) {
+    return executeUpdate("INSERT INTO news (author_id, title, description, created_at) " +
+            "VALUES (" +
+            news.getAuthorId() + ", " +
+            "'" + news.getTitle() + "', " +
+            "'" + news.getDescription() + "', " +
+            "'" + news.getCreatedAt() + "')");
+  }
+
+  public static int addTask(Task task) {
+    return executeUpdate("INSERT INTO tasks (author_id, title, description, status, created_at, category, payment_type, rating) " +
+            "VALUES (" +
+            task.getAuthorId() + ", " +
+            "'" + task.getTitle() + "', " +
+            "'" + task.getDescription() + "', " +
+            "'" + task.getStatus() + "', " +
+            "'" + task.getCreatedAt() + "', " +
+            "'" + task.getCategory() + "', " +
+            "'" + task.getPaymentType() + "', " +
+            task.getRating() + ")");
+  }
+
+  public static List<Announcement> getNextPage(int currentFirstId, int limit, String tableName) {
+    String sql = "SELECT * FROM " + tableName + " WHERE id > " + currentFirstId + " ORDER BY id ASC LIMIT " + limit;
+    return fetchPage(sql, tableName);
+  }
+
+  public static List<Announcement> getPreviousPage(int currentFirstId, int limit, String tableName) {
+    String sql = "SELECT * FROM (SELECT * FROM " + tableName + " WHERE id < " + currentFirstId + " ORDER BY id DESC LIMIT " + limit + ") sub ORDER BY id ASC";
+    return fetchPage(sql, tableName);
+  }
+
+  private static List<Announcement> fetchPage(String sql, String tableName) {
+    List<Announcement> result = new ArrayList<>();
+    try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+      Statement stmt = conn.createStatement();
+      ResultSet rs = stmt.executeQuery(sql)) {
+
+      while (rs.next()) {
+        result.add(resSetToAnnouncement(rs, tableName));
+      }
+    } catch (SQLException e) {
+      e.printStackTrace();
+    }
+
+    return result;
+  }
+
+  private static Announcement resSetToAnnouncement(ResultSet rs, String tableName) throws SQLException {
+    int id = rs.getInt("id");
+    int authorId = rs.getInt("author_id");
+    String title = rs.getString("title");
+    String description = rs.getString("description");
+    LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
+
+    switch (tableName.toLowerCase()) {
+      case "items":
+        ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
+        String rentCondition = rs.getString("rent_condition");
+        String location = rs.getString("location");
+        return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location);
+      case "news":
+        return new News(id, authorId, title, description, createdAt);
+      case "tasks":
+        TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
+        String category = rs.getString("category");
+        String paymentType = rs.getString("payment_type");
+        int rating = rs.getInt("rating");
+        return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating);
+      default:
+        throw new IllegalArgumentException("Unknown table name: " + tableName);
+    }
   }
 
   //Просмотр таблицы для дебага
