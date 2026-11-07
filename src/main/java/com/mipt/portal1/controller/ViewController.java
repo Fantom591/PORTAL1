@@ -19,34 +19,37 @@ public class ViewController {
     }
 
     public void mainMenu() {
+        final String itemCmd = "item";
+        final String newsCmd = "news";
+        final String taskCmd = "task";
+        final String addCmd = "add";
+        List<String> commands = List.of(itemCmd, newsCmd, taskCmd, addCmd);
         while (true) {
             clearConsole();
             System.out.println("=== ГЛАВНОЕ МЕНЮ ===");
-            System.out.println("item - Лента вещей");
-            System.out.println("news - Лента новостей");
-            System.out.println("task - Лента задач");
-            System.out.println("add - Создать объявление");
-            System.out.println("exit - Выйти из программы");
+            System.out.println(itemCmd + " - Лента вещей");
+            System.out.println(newsCmd + " - Лента новостей");
+            System.out.println(taskCmd + " - Лента задач");
+            System.out.println(addCmd + " - Создать объявление");
 
-            String choice = InputReader.readLine("Введите команду:", "^(item|news|task|add|exit)$", MAX_CYCLES);
-            if (choice == null || choice.equalsIgnoreCase("exit")) {
+            String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+            if (choice == null) {
                 clearConsole();
                 System.out.println("Завершение работы...");
                 break;
             }
 
-            String lowerChoice = choice.toLowerCase();
-            switch (lowerChoice) {
-                case "item":
+            switch (choice) {
+                case itemCmd:
                     openItemsFeed();
                     break;
-                case "news":
+                case newsCmd:
                     openNewsFeed();
                     break;
-                case "task":
+                case taskCmd:
                     openTasksFeed();
                     break;
-                case "add":
+                case addCmd:
                     clearConsole();
                     AnnouncementService.createAnnouncement(currentUser);
                     break;
