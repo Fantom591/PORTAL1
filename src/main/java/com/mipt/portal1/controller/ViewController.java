@@ -1,4 +1,4 @@
-package com.mipt.portal1.Controller;
+package com.mipt.portal1.controller;
 
 import com.mipt.portal1.model.AnnouncementTableName;
 import com.mipt.portal1.model.Feed;
