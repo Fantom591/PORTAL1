@@ -1,11 +1,11 @@
 package com.mipt.portal1.util;
 
+import java.util.List;
 import java.util.Scanner;
 import java.util.regex.Pattern;
 
 public class InputReader {
     private static final Scanner scanner = new Scanner(System.in);
-    private static final String END_MARKS = ".?!:";
     private static final String ESCAPE_MESSAGE = "Для отмены введите ";
     private static final String INVALID_INPUT_MESSAGE = "Введенные данные некорректны.";
     private static final String ESCAPE_COMMAND = "esc";
@@ -17,7 +17,7 @@ public class InputReader {
         if (validInputRegex!=null && !validInputRegex.isEmpty())
             validInputPattern = Pattern.compile(validInputRegex);
         if(message != null && !message.isEmpty()) {
-            stringBuilder = new StringBuilder(addEndMarks(message));
+            stringBuilder = new StringBuilder(message);
             stringBuilder.append("\n").append(ESCAPE_MESSAGE).append(ESCAPE_COMMAND).append('.');
         }
         else {
@@ -35,8 +35,21 @@ public class InputReader {
         return null;
     }
 
+    public static String readLine(String message, List<String> allowedCommands, int maxCycles){
+        return readLine(message, regexCommandList(allowedCommands), maxCycles);
+    }
+
+    private static String regexCommandList(List<String> allowedCommands){
+        StringBuilder stringBuilder = new StringBuilder("^(");
+        for(int i = 0; i<allowedCommands.size(); ++i){
+            stringBuilder.append(allowedCommands.get(i));
+            stringBuilder.append((i!= allowedCommands.size()-1)? "|" : ")$");
+        }
+        return stringBuilder.toString();
+    }
+
     public static String readText(String message, int maxLines){
-        StringBuilder stringBuilder = new StringBuilder(addEndMarks(message));
+        StringBuilder stringBuilder = new StringBuilder(message);
         stringBuilder.append("\n").append(END_OF_TEXT_MESSAGE).append(ESCAPE_COMMAND).append('.');
         System.out.println(stringBuilder.toString());
         stringBuilder = new StringBuilder();
@@ -46,10 +59,5 @@ public class InputReader {
             stringBuilder.append(line).append("\n");
         }
         return stringBuilder.toString();
-    }
-
-    private static String addEndMarks(String str){
-        if (END_MARKS.indexOf(str.charAt(str.length() - 1)) == -1) return str+".";
-        else return str;
     }
 }
