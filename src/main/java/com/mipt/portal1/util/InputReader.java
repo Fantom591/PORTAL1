@@ -5,21 +5,20 @@ import java.util.regex.Pattern;
 
 public class InputReader {
     private static final Scanner scanner = new Scanner(System.in);
-    private static final String END_MARKS = ".?!";
+    private static final String END_MARKS = ".?!:";
     private static final String ESCAPE_MESSAGE = "Для отмены введите ";
     private static final String INVALID_INPUT_MESSAGE = "Введенные данные некорректны.";
     private static final String ESCAPE_COMMAND = "esc";
+    private static final String END_OF_TEXT_MESSAGE = "Ваш ввод должен заканчиваться строкой, содержащей только ";
 
-    public static String read(String message, String validInputRegex, int maxCycles){
+    public static String readLine(String message, String validInputRegex, int maxCycles){
         StringBuilder stringBuilder = null;
         Pattern validInputPattern = null;
         if (validInputRegex!=null && !validInputRegex.isEmpty())
             validInputPattern = Pattern.compile(validInputRegex);
         if(message != null && !message.isEmpty()) {
-            stringBuilder = new StringBuilder(message);
-            if (END_MARKS.indexOf(message.charAt(message.length() - 1)) == -1)
-                stringBuilder.append('.');
-            stringBuilder.append(" ").append(ESCAPE_MESSAGE).append(ESCAPE_COMMAND).append('.');
+            stringBuilder = new StringBuilder(addEndMarks(message));
+            stringBuilder.append("\n").append(ESCAPE_MESSAGE).append(ESCAPE_COMMAND).append('.');
         }
         else {
             stringBuilder = new StringBuilder(ESCAPE_MESSAGE).append(ESCAPE_COMMAND).append('.');
@@ -34,5 +33,23 @@ public class InputReader {
             System.out.println(INVALID_INPUT_MESSAGE);
         }
         return null;
+    }
+
+    public static String readText(String message, int maxLines){
+        StringBuilder stringBuilder = new StringBuilder(addEndMarks(message));
+        stringBuilder.append("\n").append(END_OF_TEXT_MESSAGE).append(ESCAPE_COMMAND).append('.');
+        System.out.println(stringBuilder.toString());
+        stringBuilder = new StringBuilder();
+        for(int i = 0; i<maxLines; ++i){
+            String line = scanner.nextLine();
+            if(line.trim().equals(ESCAPE_COMMAND)) break;
+            stringBuilder.append(line).append("\n");
+        }
+        return stringBuilder.toString();
+    }
+
+    private static String addEndMarks(String str){
+        if (END_MARKS.indexOf(str.charAt(str.length() - 1)) == -1) return str+".";
+        else return str;
     }
 }

@@ -14,6 +14,18 @@ public class Item extends Announcement {
         this.status = status;
     }
 
+    public String getRentCondition() {
+        return rentCondition;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public ItemStatus getStatus() {
+        return status;
+    }
+
     @Override
     public String toString() {
         return String.format("%s — Условия: %s (Локация: %s)",
