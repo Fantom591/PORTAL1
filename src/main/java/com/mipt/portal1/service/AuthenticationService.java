@@ -4,17 +4,9 @@ import java.util.Scanner;
 
 import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.model.User;
-import at.favre.lib.crypto.bcrypt.BCrypt;
 
 public class AuthenticationService {
-    public static String hashPassword(String plainPassword) {
-        return BCrypt.withDefaults().hashToString(12, plainPassword.toCharArray());
-    }
-    public static boolean checkPassword(String plainPassword, String storedHash) {
-        BCrypt.Result result = BCrypt.verifyer().verify(plainPassword.toCharArray(), storedHash);
-        return result.verified;
-    }
-    private static Scanner scan = new Scanner(System.in);// должен передаваться в фукцию
+    private static Scanner scan = new Scanner(System.in);
 
     private static String scan() {
         return scan.next();
@@ -47,7 +39,7 @@ public class AuthenticationService {
                 println("Осталось " + amountOfTry + " попыток");
             }
         }
-        String ps = PostgreSQL.getPassword(email);
+
         while (true) {
             if (amountOfTry == 0) {
                 println("Ваши попытки истекли\n" +
@@ -57,7 +49,7 @@ public class AuthenticationService {
             }
             print("Введите пароль: ");
             String password = scan();
-            if (checkPassword(password, ps)) {
+            if (Crypto.checkPassword(password, email)) {
                 break;
             } else {
                 println("Ошибка: Неверный пароль");
@@ -137,7 +129,7 @@ public class AuthenticationService {
         scan.nextLine();
         String description = scan.nextLine();
         User user = new User(PostgreSQL.getNewID(), name, email, description, roomNum, contact, 3);
-        PostgreSQL.addUser(user, hashPassword(password));
+        PostgreSQL.addUser(user, Crypto.hashPassword(password));
         return user;
     }
 

@@ -6,6 +6,7 @@ import java.util.*;
 
 import com.mipt.portal1.model.AnnouncementTableName;
 import com.mipt.portal1.model.Notification;
+import com.mipt.portal1.model.Password;
 import com.mipt.portal1.model.User;
 import com.mipt.portal1.model.announcement.*;
 
@@ -45,8 +46,9 @@ public class PostgreSQL {
         return executeQuery("SELECT email FROM users WHERE id='" + id + "'");
     }
 
-    public static String getPassword(String email) {
-        return executeQuery("SELECT password_hash FROM users WHERE email='" + email + "'");
+    public static Password getPassword(String email) {
+        return new Password(executeQuery("SELECT password_hash FROM users WHERE email='" + email + "'"),
+          executeQuery("SELECT salt FROM users WHERE email='" + email + "'"));
     }
 
     public static int getID(String email) {
@@ -107,15 +109,16 @@ public class PostgreSQL {
         return -1;
     }
 
-    public static void addUser(User user, String password) {
-        executeUpdate("INSERT INTO users (name, email, description, room_Num, contact, password_hash, rating)" +
+    public static void addUser(User user, Password password) {
+        executeUpdate("INSERT INTO users (name, email, description, room_Num, contact, password_hash, salt, rating)" +
                 "VALUES (" +
                 "'" + user.getName() + "', " +
                 "'" + user.getEmail() + "', " +
                 "'" + user.getDescription() + "', " +
                 "'" + user.getRoomNum() + "', " +
                 "'" + user.getContact() + "', " +
-                "'" + password + "', " +
+                "'" + password.hash() + "', " +
+                "'" + password.salt() + "', " +
                 "'" + user.getRating() + "')");
 
     }
