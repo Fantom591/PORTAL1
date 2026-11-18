@@ -39,7 +39,7 @@ public class AnnouncementService {
         if (rentCondition == null) return -1;
         String location = InputReader.readLine("Введите локацию (где забрать):", DEFAULT_REGEX, MAX_CYCLES);
         if (location == null) return -1;
-        Item item = new Item(null, user.getID(), title, description, ItemStatus.AVAILABLE, LocalDateTime.now(), rentCondition, location);
+        Item item = new Item(null, user.getID(), title, description, ItemStatus.WAIT, LocalDateTime.now(), rentCondition, location);
         return PostgreSQL.addAnnouncement(item);
     }
 
@@ -64,7 +64,7 @@ public class AnnouncementService {
         String ratingStr = InputReader.readLine("Введите минимальный необходимый рейтинг (натуральное число число):", "^([1-9][0-9]+)$", MAX_CYCLES);
         if (ratingStr == null) return -1;
         int rating = Integer.parseInt(ratingStr);
-        Task task = new Task(null, user.getID(), title, description, TaskStatus.OPEN, LocalDateTime.now(), category, paymentType, rating);
+        Task task = new Task(null, user.getID(), title, description, TaskStatus.WAIT, LocalDateTime.now(), category, paymentType, rating);
         return PostgreSQL.addAnnouncement(task);
     }
 }
