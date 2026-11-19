@@ -9,7 +9,7 @@ public class Main {
         do {
             User user = AuthenticationService.start();
             if (user == null) {
-                return;
+                continue;
             }
             ViewController viewController = new ViewController(user);
             viewController.mainMenu();

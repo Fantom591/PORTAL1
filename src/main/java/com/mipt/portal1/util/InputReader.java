@@ -10,6 +10,7 @@ public class InputReader {
     private static final String INVALID_INPUT_MESSAGE = "Введенные данные некорректны.";
     private static final String ESCAPE_COMMAND = "esc";
     private static final String END_OF_TEXT_MESSAGE = "Ваш ввод должен заканчиваться строкой, содержащей только ";
+    private static final String END_OF_TRIES_MESSAGE="Ваши попытки истекли";
 
     public static String readLine(String message, String validInputRegex, int maxCycles){
         StringBuilder stringBuilder = null;
@@ -59,5 +60,29 @@ public class InputReader {
             stringBuilder.append(line).append("\n");
         }
         return stringBuilder.toString();
+    }
+    //Не выводит сообщение о возможности прервать ввод, данное сообщение уже есть
+    public static String readLine(String message, String validInputRegex, int maxCycles,
+                                  String incorrectDataMessage){
+        StringBuilder stringBuilder = null;
+        Pattern validInputPattern = null;
+        if (validInputRegex!=null && !validInputRegex.isEmpty())
+            validInputPattern = Pattern.compile(validInputRegex);
+        if(message != null && !message.isEmpty()) {
+            stringBuilder = new StringBuilder(message);
+        }
+
+        for(; maxCycles>0; --maxCycles){
+            System.out.print(stringBuilder.toString());
+            String input = scanner.nextLine();
+            if(input.equals(ESCAPE_COMMAND))
+                return null;
+            if (validInputPattern.matcher(input).matches())
+                return input;
+            System.out.println(incorrectDataMessage);
+            System.out.println("Осталось попыток: "+(maxCycles-1));
+        }
+        System.out.println(END_OF_TRIES_MESSAGE);
+        return null;
     }
 }
