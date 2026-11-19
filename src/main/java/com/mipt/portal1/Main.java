@@ -7,7 +7,13 @@ import com.mipt.portal1.service.AuthenticationService;
 public class Main {
     public static void main(String[] args) {
         do {
-            User user = AuthenticationService.start();
+            User user;
+            try{
+            user = AuthenticationService.start();
+            } catch (Exception e) {
+                System.out.println("Извинити возникла ошибка порубуйте ещё раз");
+                continue;
+            }
             if (user == null) {
                 continue;
             }
