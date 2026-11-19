@@ -4,17 +4,10 @@ import java.util.Scanner;
 
 import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.model.User;
-import at.favre.lib.crypto.bcrypt.BCrypt;
+import com.mipt.portal1.util.InputReader;
 
 public class AuthenticationService {
-    public static String hashPassword(String plainPassword) {
-        return BCrypt.withDefaults().hashToString(12, plainPassword.toCharArray());
-    }
-    public static boolean checkPassword(String plainPassword, String storedHash) {
-        BCrypt.Result result = BCrypt.verifyer().verify(plainPassword.toCharArray(), storedHash);
-        return result.verified;
-    }
-    private static Scanner scan = new Scanner(System.in);// должен передаваться в фукцию
+    private static Scanner scan = new Scanner(System.in);
 
     private static String scan() {
         return scan.next();
@@ -29,6 +22,7 @@ public class AuthenticationService {
     }
 
     private static User enterAccount() {
+        System.out.println("Для прекращения нажмите: esc");
         int amountOfTry = 4;
         String email;
         while (true) {
@@ -39,6 +33,7 @@ public class AuthenticationService {
             }
             print("Введите вашу почту: ");
             email = scan();
+            if ("esc".equals(email)) return null;
             if (PostgreSQL.isContainsEmail(email)) {
                 break;
             } else {
@@ -47,7 +42,7 @@ public class AuthenticationService {
                 println("Осталось " + amountOfTry + " попыток");
             }
         }
-        String ps = PostgreSQL.getPassword(email);
+
         while (true) {
             if (amountOfTry == 0) {
                 println("Ваши попытки истекли\n" +
@@ -57,7 +52,8 @@ public class AuthenticationService {
             }
             print("Введите пароль: ");
             String password = scan();
-            if (checkPassword(password, ps)) {
+            if("esc".equals(password)) return null;
+            if (Crypto.checkPassword(password, email)) {
                 break;
             } else {
                 println("Ошибка: Неверный пароль");
@@ -69,16 +65,17 @@ public class AuthenticationService {
     }
 
     private static User createAccount() {
+        System.out.println("Для прекращения нажмите: esc");
         int amountOfTry = 3;
         String email;
         while (true) {
             if (amountOfTry == 0) {
-                println("Ваши попытки истекли\n" +
-                    "ВЫ ЗАБЛОКИРОВАНЫ!!!");
+                println("Ваши попытки истекли");
                 return null;
             }
             print("Введите почту: ");
             email = scan();
+            if("esc".equals(email)) return null;
             if (email.matches(".+@phystech.edu")) {
                 if (PostgreSQL.isContainsEmail(email)) {
                     println("Ошибка: Аккаунт уже существует");
@@ -89,55 +86,35 @@ public class AuthenticationService {
             } else {
                 println("Ошибка: логин должен соответствовать почте Физтеха");
                 amountOfTry--;
-                println("Осталось " + amountOfTry + " попыток");
+                println("Осталось попыток: "+amountOfTry);
             }
         }
         print("Введите пароль: ");
         String password = scan();
+        if ("esc".equals(password)) return null;
         print("Введите ваше имя: ");
         String name = scan();
-        String contact;
-        while (true) {
-            if (amountOfTry == 0) {
-                println("Ваши попытки истекли\n" +
-                    "ВЫ ЗАБЛОКИРОВАНЫ!!!");
-                return null;
-            }
-            print("Введите Телеграм профиль: ");
-            contact = scan();
-            if (contact.matches("@.+")) {
-                break;
-            } else {
-                println("Ошибка: Тэг юз начинается с @");
-                amountOfTry--;
-                println("Осталось " + amountOfTry + " попыток");
-            }
-        }
-        int roomNum = 0;
-        while (true) {
-            if (amountOfTry == 0) {
-                println("Ваши попытки истекли\n" +
-                    "ВЫ ЗАБЛОКИРОВАНЫ!!!");
-                return null;
-            }
-            print("Введите номер комнаты: ");
-            if (scan.hasNextInt()) {
-                roomNum = scan.nextInt();
-            } else {
-                scan();
-            }
-            if (roomNum != 0 && roomNum >= 100 && roomNum < 500) {
-                break;
-            }
-            println("Ошибка: Некорректные данные");
-            amountOfTry--;
-            println("Осталось " + amountOfTry + " попыток");
-        }
+        if ("esc".equals(name))return null;
+        String contact= InputReader.readLine(
+          "Введите Телеграм профиль: ",
+          "@.+",3,
+          "Ошибка: Тэг юз начинается с @");
+        if(contact==null) return null;
+        String room = InputReader.readLine(
+          "Введите номер комнаты: ",
+          "[0-4][0-5][0-9]",
+          3,
+          "Номер комнаты 100-450"
+        );
+        if (room==null) return null;
+        int roomNum=Integer.parseInt(room);
+
         print("Напишите о себе: ");
         scan.nextLine();
         String description = scan.nextLine();
+        if ("esc".equals(description)) return null;
         User user = new User(PostgreSQL.getNewID(), name, email, description, roomNum, contact, 3);
-        PostgreSQL.addUser(user, hashPassword(password));
+        PostgreSQL.addUser(user, Crypto.hashPassword(password));
         return user;
     }
 
