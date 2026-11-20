@@ -3,8 +3,12 @@ package com.mipt.portal1.controller;
 import com.mipt.portal1.model.AnnouncementTableName;
 import com.mipt.portal1.model.Feed;
 import com.mipt.portal1.model.User;
+import com.mipt.portal1.model.announcement.Announcement;
+import com.mipt.portal1.model.announcement.Item;
+import com.mipt.portal1.model.announcement.Task;
 import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.service.AnnouncementService;
+import com.mipt.portal1.service.DealService;
 import com.mipt.portal1.service.FeedService;
 import com.mipt.portal1.util.InputReader;
 
@@ -18,6 +22,8 @@ public class ViewController {
   public ViewController(User currentUser) {
     this.currentUser = currentUser;
   }
+
+  private final DealService dealService = new DealService();
 
   public void mainMenu() {
     final String itemCmd = "item";
@@ -112,6 +118,10 @@ public class ViewController {
         System.out.println(feed.toString());
 
         List<String> commands = new ArrayList<>();
+        int announcementsLength = feed.getAnnouncementsLength();
+        for (int i = 1; i < announcementsLength; i++){
+          commands.add(Integer.toString(i));
+        }
         System.out.println("\nКоманды:");
         if (FeedService.hasNext(feed)) {
           commands.add(nextCmd);
@@ -122,12 +132,20 @@ public class ViewController {
           System.out.println(prevCmd + " - Предыдущая страница (Влево)");
         }
         commands.add(backCmd);
+        if (announcementsLength != 0) {
+            String tmp = (announcementsLength > 1) ? "1.." + Integer.toString(announcementsLength) : "1";
+            System.out.println(tmp + " - Открыть");
+        }
         System.out.println(backCmd + " - Назад в главное меню");
 
         String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
         if (action == null || action.equals(backCmd)) break;
         if (action.equals(nextCmd)) feed = FeedService.next(feed);
         else if (action.equals(prevCmd)) feed = FeedService.prev(feed);
+        else {
+            System.out.println("жесточайше открываю " + action + " объявление с айди " + feed.getId(Integer.parseInt(action)));
+            openAnnouncement(feed.getAnnouncement(Integer.parseInt(action)));
+        }
       }
     }else{
       final String nextCmd = "next";
@@ -140,11 +158,10 @@ public class ViewController {
         System.out.println(feed.toString());
 
         List<String> commands = new ArrayList<>();
-        commands.add("1");
-        commands.add("2");
-        commands.add("3");
-        commands.add("4");
-        commands.add("5");
+        int announcementsLength = feed.getAnnouncementsLength();
+        for (int i = 1; i <= announcementsLength; i++){
+            commands.add(Integer.toString(i));
+        }
         System.out.println("\nКоманды:");
         if (FeedService.hasNext(feed)) {
           commands.add(nextCmd);
@@ -155,6 +172,11 @@ public class ViewController {
           System.out.println(prevCmd + " - Предыдущая страница (Влево)");
         }
         commands.add(backCmd);
+        if (announcementsLength != 0) {
+            String tmp = (announcementsLength > 1) ? "1.." + Integer.toString(announcementsLength) : "1";
+
+            System.out.println(tmp + " - Промодерировать");
+        }
         System.out.println(backCmd + " - Назад в главное меню");
 
         String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
@@ -162,7 +184,7 @@ public class ViewController {
         if (action.equals(nextCmd)) feed = FeedService.next(feed);
         else if (action.equals(prevCmd)) feed = FeedService.prev(feed);
         else {
-          int id =feed.getId(Integer.parseInt(action));
+          int id = feed.getId(Integer.parseInt(action));
           System.out.println("Чтобы подтвердить нажми +");
           System.out.println("Чтобы удалить нажми -");
           String com=InputReader.readLine("Введите команду: ","^[+-]$",3);
@@ -182,4 +204,46 @@ public class ViewController {
     System.out.print("\033[H\033[2J");
     System.out.flush();
   }
+
+  private void openAnnouncement(Announcement announcement) {
+    if (announcement == null) {
+        System.out.println("Объявление не найдено.");
+        return;
+    }
+
+    final String backCmd = "back";
+
+    while (true) {
+        clearConsole();
+        System.out.println("=== ПРОСМОТР ===");
+        System.out.println(announcement.toDetailedString());
+
+        List<String> commands = new ArrayList<>();
+        System.out.println("Команды:");
+
+        if (announcement instanceof Task) {
+            final String takeCmd = "1";
+            commands.add(takeCmd);
+            System.out.println(takeCmd + " - Откликнуться");
+        } else if (announcement instanceof Item) {
+            final String bookCmd = "1";
+            commands.add(bookCmd);
+            System.out.println(bookCmd + " - Забронировать вещь");
+        }
+
+        commands.add(backCmd);
+        System.out.println(backCmd + " - Назад в ленту");
+
+        String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+        if (choice == null || choice.equals(backCmd)) {break;}
+
+        if (announcement instanceof Task && choice.equals("1")) {
+            dealService.takeTask((Task) announcement, currentUser);
+        }
+//        else if (announcement instanceof Item && choice.equals("1")) {
+//            dealService.bookItem((Item) announcement, currentUser);
+//            InputReader.readLine("Нажмите Enter для продолжения...", List.of(""), 1);
+//        }
+    }
+}
 }
