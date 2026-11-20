@@ -367,5 +367,69 @@ public class PostgreSQL {
       e.printStackTrace();
     }
   }
-  //----------------------------------------
+
+    // добавить отклик пользователя на таску
+    public static void addTaskResponse(int taskId, int userId) {
+        String sql = "INSERT INTO task_responses (task_id, user_id) VALUES (" + taskId + ", " + userId + ") ON CONFLICT DO NOTHING;";
+        executeUpdate(sql);
+    }
+
+
+    // удалить отклик конкретного пользователя
+    public static void removeTaskResponse(int taskId, int userId) {
+        String sql = "DELETE FROM task_responses WHERE task_id = " + taskId + " AND user_id = " + userId + ";";
+        executeUpdate(sql);
+    }
+
+    // удалить все отклики по таске
+    public static void clearTaskResponses(int taskId) {
+        String sql = "DELETE FROM task_responses WHERE task_id = " + taskId + ";";
+        executeUpdate(sql);
+    }
+
+    // получить ID всех откликнувшихся на задачу пользователей
+    public static List<Integer> getTaskResponderIds(int taskId) {
+        List<Integer> userIds = new ArrayList<>();
+        String sql = "SELECT user_id FROM task_responses WHERE task_id = " + taskId + ";";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                userIds.add(rs.getInt("user_id"));
+            }
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return userIds;
+
+    }
+
+
+    // назначить перформера и обновить статус таски
+    public static void assignTaskPerformer(int taskId, int performerId, TaskStatus status) {
+        String sql = "UPDATE tasks SET performer_id = " + performerId + ", status = '" + status.name() + "' WHERE id = " + taskId + ";";
+        executeUpdate(sql);
+    }
+
+    // обновить только статус таски
+    public static void updateTaskStatus(int taskId, TaskStatus status) {
+        String sql = "UPDATE tasks SET status = '" + status.name() + "' WHERE id = " + taskId + ";";
+        executeUpdate(sql);
+
+    }
+
+    // проверить, есть ли отклик от этого пользователя
+    public static boolean hasTaskResponse(int taskId, int userId) {
+        String sql = "SELECT 1 FROM task_responses WHERE task_id = " + taskId + " AND user_id = " + userId + " LIMIT 1;";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next();
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
 }

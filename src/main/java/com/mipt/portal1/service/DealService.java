@@ -1,6 +1,7 @@
 package com.mipt.portal1.service;
 import com.mipt.portal1.model.*;
 import com.mipt.portal1.model.announcement.*;
+import com.mipt.portal1.repository.PostgreSQL;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,8 +9,6 @@ import java.util.List;
 import java.util.Map;
 
 public class DealService {
-    private final Map<Integer, Integer> taskPerformers = new HashMap<>();
-    private final List<Notification> notifications = new ArrayList<>();
 
     public boolean takeTask(Task task, User worker) {
         if (task.getStatus() != TaskStatus.AVAILABLE) {
@@ -23,12 +22,11 @@ public class DealService {
         }
 
         if (worker.getRating() < task.getRating()) {
-            System.out.println("Отказ: Недостаточный рейтинг.\n");
+            System.out.println("Отказ: Недостаточный рейтинг.");
             return false;
         }
 
-        task.setStatus(TaskStatus.IN_PROGRESS);
-        taskPerformers.put(task.getId(), worker.getID());
+        PostgreSQL.addTaskResponse(task.getId(), worker.getID());
 
         Notification notification = new Notification(
                 null,
@@ -38,9 +36,93 @@ public class DealService {
                 "Новое"
         );
 
-        notifications.add(notification);
+        PostgreSQL.addNotification(notification);
 
-        System.out.println("Вы успешно взяли задание: " + task.getTitle());
+        System.out.println("Вы откликнулись на задание: " + task.getTitle());
+        return true;
+    }
+
+    public boolean hasResponded(Task task, User user) {
+        return PostgreSQL.hasTaskResponse(task.getId(), user.getID());
+    }
+
+    public boolean cancelResponse(Task task, User worker) {
+        PostgreSQL.removeTaskResponse(task.getId(), worker.getID());
+
+        Notification notification = new Notification(
+                null,
+                task.getAuthorId(),
+                "Отзыв отклика: " + task.getTitle(),
+                "Пользователь " + worker.getName() + " отозвал свой отклик на задание.",
+                "Новое"
+        );
+        PostgreSQL.addNotification(notification);
+
+        System.out.println("Ваш отклик отозван.");
+        return true;
+    }
+
+    public List<User> getTaskCandidates(Task task) {
+        List<Integer> ids = PostgreSQL.getTaskResponderIds(task.getId());
+        List<User> candidates = new ArrayList<>();
+        for (Integer id : ids) {
+            candidates.add(PostgreSQL.getUser(id));
+        }
+        return candidates;
+    }
+
+    public boolean selectPerformer(Task task, User author, User worker) {
+        if (!task.getAuthorId().equals(author.getID())) {
+            System.out.println("Ошибка: Выбрать исполнителя может только автор задачи.");
+            return false;
+        }
+
+        List<Integer> responderIds = PostgreSQL.getTaskResponderIds(task.getId());
+        if (!responderIds.contains(worker.getID())) {
+            System.out.println("Ошибка: Этот пользователь не откликался на задачу.");
+            return false;
+        }
+
+        PostgreSQL.assignTaskPerformer(task.getId(), worker.getID(), TaskStatus.IN_PROGRESS);
+        PostgreSQL.clearTaskResponses(task.getId());
+        task.setStatus(TaskStatus.IN_PROGRESS);
+
+        Notification notification = new Notification(
+                null,
+                worker.getID(),
+                "Вас выбрали исполнителем: " + task.getTitle(),
+                "Автор " + author.getName() + " (комната " + author.getRoomNum() + ", контакты: " + author.getContact() + ") выбрал вас исполнителем!",
+                "Новое"
+        );
+        PostgreSQL.addNotification(notification);
+
+        System.out.println("Исполнитель выбран: " + worker.getName());
+        return true;
+    }
+
+
+    public boolean cancelTask(Task task, User worker) {
+        Integer performerId = task.getPerformerId();
+
+        if (task.getStatus() != TaskStatus.IN_PROGRESS || performerId == null || !performerId.equals(worker.getID())) {
+            System.out.println("Ошибка: Вы не являетесь текущим исполнителем этого задания.");
+            return false;
+        }
+
+        PostgreSQL.updateTaskStatus(task.getId(), TaskStatus.AVAILABLE);
+        PostgreSQL.setPerformerId(task.getId(), null);
+
+        Notification notification = new Notification(
+                null,
+                task.getAuthorId(),
+                "Отказ от задания: " + task.getTitle(),
+                "Исполнитель " + worker.getName() + " отказался от задания. Оно снова открыто.",
+                "Новое"
+        );
+
+        PostgreSQL.addNotification(notification);
+
+        System.out.println("Вы отказались от задания «" + task.getTitle() + "».");
         return true;
     }
 
@@ -56,46 +138,21 @@ public class DealService {
             return false;
         }
 
-        task.setStatus(TaskStatus.COMPLETED);
-        Integer workerId = taskPerformers.get(task.getId());
+        PostgreSQL.updateTaskStatus(task.getId(), TaskStatus.COMPLETED);
+        Integer performerId = task.getPerformerId();
 
-        if (workerId != null) {
+        if (performerId != null) {
             Notification notification = new Notification(
                     null,
-                    workerId,
+                    performerId,
                     "Задание выполнено: " + task.getTitle(),
                     "Автор " + author.getName() + " подтвердил выполнение вашего задания!",
                     "Новое"
             );
-            notifications.add(notification);
+            PostgreSQL.addNotification(notification);
         }
 
         System.out.println("Задание «" + task.getTitle() + "» отмечено завершенным.");
-        return true;
-    }
-
-    public boolean cancelTask(Task task, User worker) {
-        Integer currentWorkerId = taskPerformers.get(task.getId());
-
-        if (task.getStatus() != TaskStatus.IN_PROGRESS || currentWorkerId == null || !currentWorkerId.equals(worker.getID())) {
-            System.out.println("Ошибка: Вы не являетесь текущим исполнителем этого задания.");
-            return false;
-        }
-
-        task.setStatus(TaskStatus.AVAILABLE);
-        taskPerformers.remove(task.getId());
-
-        Notification notification = new Notification(
-                null,
-                task.getAuthorId(),
-                "Отказ от задания: " + task.getTitle(),
-                "Исполнитель " + worker.getName() + " отказался от задания. Оно снова открыто.",
-                "Новое"
-        );
-
-        notifications.add(notification);
-
-        System.out.println("Вы отказались от задания «" + task.getTitle() + "».");
         return true;
     }
 }
