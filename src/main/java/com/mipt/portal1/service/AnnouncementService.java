@@ -1,5 +1,6 @@
 package com.mipt.portal1.service;
 
+import com.mipt.portal1.model.NewsCategory;
 import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.model.User;
 import com.mipt.portal1.model.announcement.*;
@@ -46,9 +47,31 @@ public class AnnouncementService {
     public static int createNews(User user) {
         String title = InputReader.readLine("Введите заголовок новости:", DEFAULT_REGEX, MAX_CYCLES);
         if (title == null) return -1;
+        System.out.println("Введите категорию: ");
+        System.out.println("1 - игры ");
+        System.out.println("2 - учёба ");
+        System.out.println("3 - спорт");
+        System.out.println("4 - развлечение");
+        String com = InputReader.readLine("","[1-4]",MAX_CYCLES);
+        NewsCategory cat=NewsCategory.GAMES;
         String description = InputReader.readText("Введите текст новости:", 20);
         if (description.trim().isEmpty()) return -1;
-        News news = new News(null, user.getID(), title, description, LocalDateTime.now());
+        switch (com){
+            case "1":
+                cat=NewsCategory.GAMES;
+                break;
+            case "2":
+                cat=NewsCategory.STUDY;
+                break;
+            case "3":
+                cat=NewsCategory.SPORT;
+                break;
+            case "4":
+                cat=NewsCategory.ENTERTAINMENT;
+                break;
+
+        }
+        News news = new News(null, user.getID(), title, description, LocalDateTime.now(),cat);
         return PostgreSQL.addAnnouncement(news);
     }
 

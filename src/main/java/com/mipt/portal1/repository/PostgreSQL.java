@@ -4,10 +4,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.*;
 
-import com.mipt.portal1.model.AnnouncementTableName;
-import com.mipt.portal1.model.Notification;
-import com.mipt.portal1.model.Password;
-import com.mipt.portal1.model.User;
+import com.mipt.portal1.model.*;
 import com.mipt.portal1.model.announcement.*;
 
 public class PostgreSQL {
@@ -82,7 +79,7 @@ public class PostgreSQL {
     int roomNum = getRoomNum(id);
     String contact = getContact(id);
     int rating = getRating(id);
-    return new User(id, name, email, description, roomNum, contact, rating);
+    return new User(id, email, name, description, roomNum, contact, rating);
   }
 
   public static int getNewID() {
@@ -153,11 +150,12 @@ public class PostgreSQL {
   }
 
   public static int addNews(News news) {
-    return executeUpdate("INSERT INTO news (author_id, title, description, created_at) " +
+    return executeUpdate("INSERT INTO news (author_id, title, description, category, created_at) " +
       "VALUES (" +
       news.getAuthorId() + ", " +
       "'" + news.getTitle() + "', " +
       "'" + news.getDescription() + "', " +
+      "'" + news.getCategory().getName()+"', " +
       "'" + news.getCreatedAt() + "')");
   }
 
@@ -261,6 +259,7 @@ public class PostgreSQL {
     String description = rs.getString("description");
     LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
 
+
     switch (tableName) {
       case ITEMS:
         ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
@@ -268,7 +267,20 @@ public class PostgreSQL {
         String location = rs.getString("location");
         return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location);
       case NEWS:
-        return new News(id, authorId, title, description, createdAt);
+        NewsCategory categ=NewsCategory.ENTERTAINMENT;
+        String cat=rs.getString("category");
+        switch (cat){
+          case "учёба":
+            categ=NewsCategory.STUDY;
+            break;
+          case "игры":
+            categ=NewsCategory.GAMES;
+            break;
+          case "спорт":
+            categ=NewsCategory.SPORT;
+            break;
+        }
+        return new News(id, authorId, title, description, createdAt,categ);
       case TASKS:
         TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
         String category = rs.getString("category");
