@@ -12,14 +12,18 @@ public class Task extends Announcement {
     private final int rating;
 
     @Setter
+    private Integer performerId;
+
+    @Setter
     private TaskStatus status;
 
-    public Task (Integer id, Integer authorId, String title, String description, TaskStatus status, LocalDateTime createdAt, String category, String paymentType, int rating) {
+    public Task (Integer id, Integer authorId, String title, String description, TaskStatus status, LocalDateTime createdAt, String category, String paymentType, int rating, Integer performerId) {
         super(id, authorId, title, description, createdAt);
         this.status = status;
         this.category = category;
         this.paymentType = paymentType;
         this.rating = rating;
+        this.performerId = performerId;
     }
 
     @Override
