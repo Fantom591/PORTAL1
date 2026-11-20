@@ -113,7 +113,7 @@ public class AuthenticationService {
         scan.nextLine();
         String description = scan.nextLine();
         if ("esc".equals(description)) return null;
-        User user = new User(PostgreSQL.getNewID(), name, email, description, roomNum, contact, 3);
+        User user = new User(PostgreSQL.getNewID(), email, name, description, roomNum, contact, 3);
         PostgreSQL.addUser(user, Crypto.hashPassword(password));
         return user;
     }

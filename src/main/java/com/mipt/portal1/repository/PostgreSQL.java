@@ -82,7 +82,7 @@ public class PostgreSQL {
     int roomNum = getRoomNum(id);
     String contact = getContact(id);
     int rating = getRating(id);
-    return new User(id, name, email, description, roomNum, contact, rating);
+    return new User(id, email, name, description, roomNum, contact, rating);
   }
 
   public static int getNewID() {
