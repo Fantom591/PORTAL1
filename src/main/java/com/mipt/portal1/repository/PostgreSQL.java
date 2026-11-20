@@ -149,6 +149,16 @@ public class PostgreSQL {
       "'" + item.getLocation() + "')");
   }
 
+    public static void setItemTaker(int itemId, int takerId) {
+        String sql = "UPDATE items SET taker_id = " + takerId + " WHERE id = " + itemId + ";";
+        executeUpdate(sql);
+    }
+
+    public static void clearItemTaker(int itemId) {
+        String sql = "UPDATE items SET taker_id = NULL WHERE id = " + itemId + ";";
+        executeUpdate(sql);
+    }
+
   public static int addNews(News news) {
     return executeUpdate("INSERT INTO news (author_id, title, description, category, created_at) " +
       "VALUES (" +
@@ -171,6 +181,19 @@ public class PostgreSQL {
       "'" + task.getPaymentType() + "', " +
       task.getRating() + ")");
   }
+
+
+    public static void setTaskPerformer(int taskId, int performerId) {
+        String sql = "UPDATE tasks SET performer_id = " + performerId + " WHERE id = " + taskId + ";";
+        executeUpdate(sql);
+    }
+
+    public static void clearTaskPerformer(int taskId) {
+        String sql = "UPDATE tasks SET performer_id = NULL WHERE id = " + taskId + ";";
+        executeUpdate(sql);
+    }
+
+
 
   public static int addNotification(Notification notification) {
     return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
@@ -265,7 +288,7 @@ public class PostgreSQL {
         ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
         String rentCondition = rs.getString("rent_condition");
         String location = rs.getString("location");
-        return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location);
+        return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, null);
       case NEWS:
         NewsCategory categ=NewsCategory.ENTERTAINMENT;
         String cat=rs.getString("category");
@@ -286,7 +309,7 @@ public class PostgreSQL {
         String category = rs.getString("category");
         String paymentType = rs.getString("payment_type");
         int rating = rs.getInt("rating");
-        return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating);
+        return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, null);
       default:
         throw new IllegalArgumentException("Unknown table name: " + tableName);
     }

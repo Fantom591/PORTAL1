@@ -7,5 +7,5 @@ FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
 title VARCHAR(128),
 description TEXT,
 status VARCHAR(32) DEFAULT 'WAIT',
-created_at TIMESTAMP DEFAULT NOW()),
-category news_category;
+created_at TIMESTAMP DEFAULT NOW(),
+category news_category);
