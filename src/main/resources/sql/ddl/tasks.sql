@@ -9,3 +9,7 @@ status VARCHAR(32) DEFAULT 'WAIT',
 rating DOUBLE PRECISION,
 payment_type VARCHAR(64),
 created_at TIMESTAMP DEFAULT NOW());
+
+ALTER TABLE tasks
+ADD COLUMN performer_id INTEGER,
+ADD FOREIGN KEY (performer_id) REFERENCES users(id);
