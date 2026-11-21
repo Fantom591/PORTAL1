@@ -74,6 +74,7 @@ public class PostgreSQL {
 
     public static User getUser(int id) {
         String email = getEmail(id);
+        if(email.equals("")) return null;
         String name = getName(id);
         String description = getDescription(id);
         int roomNum = getRoomNum(id);
@@ -134,7 +135,7 @@ public class PostgreSQL {
         executeUpdate("DELETE FROM users WHERE id = " + id);
     }
 
-    public static User changeUserName(int id, String name){
+    public static User changeUserName(int id, String name) {
         executeUpdate("UPDATE users SET name = '" + name + "' WHERE id = " + id);
         return getUser(id);
     }
@@ -218,15 +219,14 @@ public class PostgreSQL {
     }
 
 
-
-  public static int addNotification(Notification notification) {
-    return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
-      "VALUES (" +
-      notification.getUserId() + ", " +
-      "'" + notification.getTitle() + "', " +
-      "'" + notification.getMessage() + "', " +
-      "'" + notification.getStatus() + "')");
-  }
+    public static int addNotification(Notification notification) {
+        return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
+                "VALUES (" +
+                notification.getUserId() + ", " +
+                "'" + notification.getTitle() + "', " +
+                "'" + notification.getMessage() + "', " +
+                "'" + notification.getStatus() + "')");
+    }
 
     static final String adminCondition = " Where status='WAIT' ";
     static final String userCondition = " Where status<>'WAIT' ";
@@ -307,39 +307,39 @@ public class PostgreSQL {
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
 
 
-    switch (tableName) {
-      case ITEMS:
-        ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
-        String rentCondition = rs.getString("rent_condition");
-        String location = rs.getString("location");
-        Integer takerId = rs.getObject("taker_id", Integer.class);
-        return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, takerId);
-      case NEWS:
-        NewsCategory categ=NewsCategory.ENTERTAINMENT;
-        String cat=rs.getString("category");
-        switch (cat){
-          case "учёба":
-            categ=NewsCategory.STUDY;
-            break;
-          case "игры":
-            categ=NewsCategory.GAMES;
-            break;
-          case "спорт":
-            categ=NewsCategory.SPORT;
-            break;
+        switch (tableName) {
+            case ITEMS:
+                ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
+                String rentCondition = rs.getString("rent_condition");
+                String location = rs.getString("location");
+                Integer takerId = rs.getObject("taker_id", Integer.class);
+                return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, takerId);
+            case NEWS:
+                NewsCategory categ = NewsCategory.ENTERTAINMENT;
+                String cat = rs.getString("category");
+                switch (cat) {
+                    case "учёба":
+                        categ = NewsCategory.STUDY;
+                        break;
+                    case "игры":
+                        categ = NewsCategory.GAMES;
+                        break;
+                    case "спорт":
+                        categ = NewsCategory.SPORT;
+                        break;
+                }
+                return new News(id, authorId, title, description, createdAt, categ);
+            case TASKS:
+                TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
+                String category = rs.getString("category");
+                String paymentType = rs.getString("payment_type");
+                int rating = rs.getInt("rating");
+                Integer performerId = rs.getObject("performer_id", Integer.class);
+                return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, performerId);
+            default:
+                throw new IllegalArgumentException("Unknown table name: " + tableName);
         }
-        return new News(id, authorId, title, description, createdAt,categ);
-      case TASKS:
-        TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
-        String category = rs.getString("category");
-        String paymentType = rs.getString("payment_type");
-        int rating = rs.getInt("rating");
-        Integer performerId = rs.getObject("performer_id", Integer.class);
-        return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, performerId);
-      default:
-        throw new IllegalArgumentException("Unknown table name: " + tableName);
     }
-  }
 
     //Просмотр таблицы для дебага
     //---------------------------------------
@@ -411,13 +411,11 @@ public class PostgreSQL {
             }
             printSeparator(widths);
 
-      System.out.println("Строк: " + rows.size());
-    } catch (SQLException e) {
-      e.printStackTrace();
+            System.out.println("Строк: " + rows.size());
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
-  }
-
-
 
 
     // добавить запрос на бронь пользователя на вещь
@@ -474,7 +472,6 @@ public class PostgreSQL {
     }
 
 
-
     // добавить отклик пользователя на таску
     public static void addTaskResponse(int taskId, int userId) {
         String sql = "INSERT INTO task_responses (task_id, user_id) VALUES (" + taskId + ", " + userId + ") ON CONFLICT DO NOTHING;";
@@ -504,8 +501,7 @@ public class PostgreSQL {
             while (rs.next()) {
                 userIds.add(rs.getInt("user_id"));
             }
-        }
-        catch (SQLException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return userIds;
@@ -526,8 +522,7 @@ public class PostgreSQL {
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
             return rs.next();
-        }
-        catch (SQLException e) {
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return false;

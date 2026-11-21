@@ -1,5 +1,7 @@
 package com.mipt.portal1.model.announcement;
 
+import com.mipt.portal1.model.Feedable;
+import com.mipt.portal1.service.FeedService;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -7,7 +9,7 @@ import java.time.LocalDateTime;
 
 @Getter
 @AllArgsConstructor
-public abstract class Announcement {
+public abstract class Announcement implements Feedable {
     private final Integer id;
     private final Integer authorId;
     private final String title;
@@ -16,5 +18,4 @@ public abstract class Announcement {
 
     @Override
     public abstract String toString();
-    public abstract String toDetailedString();
 }

@@ -60,6 +60,9 @@ public class UserService {
         if (user == null) {
             return null;
         }
+        if (PostgreSQL.isAdmin(user.getID())){
+            return user;
+        }
         PostgreSQL.deleteUser(user.getID());
         return null;
     }

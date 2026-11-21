@@ -8,19 +8,19 @@ import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.service.AnnouncementService;
 import com.mipt.portal1.service.DealService;
 import com.mipt.portal1.service.FeedService;
+import com.mipt.portal1.service.UserService;
 import com.mipt.portal1.util.InputReader;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ViewController {
-    private final User currentUser;
+    private User currentUser;
     private static final int MAX_CYCLES = 5;
 
-  public ViewController(User currentUser) {
-    this.currentUser = currentUser;
-  }
-
+    public ViewController(User currentUser) {
+        this.currentUser = currentUser;
+    }
 
     private final DealService dealService = new DealService();
 
@@ -29,22 +29,26 @@ public class ViewController {
         final String newsCmd = "news";
         final String taskCmd = "task";
         final String addCmd = "add";
-        List<String> commands = List.of(itemCmd, newsCmd, taskCmd, addCmd);
+        final String profCmd = "prof";
+        final String idCmd = "id";
+        List<String> commands = List.of(itemCmd, newsCmd, taskCmd, addCmd, profCmd, idCmd);
         if (!PostgreSQL.isAdmin(currentUser.getID())) {
-            while (true) {
+            while (currentUser!=null) {
                 clearConsole();
                 System.out.println("=== ГЛАВНОЕ МЕНЮ ===");
                 System.out.println(itemCmd + " - Лента вещей");
                 System.out.println(newsCmd + " - Лента новостей");
                 System.out.println(taskCmd + " - Лента задач");
                 System.out.println(addCmd + " - Создать объявление");
+                System.out.println(profCmd + " - Профиль");
+                System.out.println(idCmd + " - Поиск по ID");
 
-        String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
-        if (choice == null) {
-          clearConsole();
-          System.out.println("Завершение работы...");
-          break;
-        }
+                String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+                if (choice == null) {
+                    clearConsole();
+                    System.out.println("Завершение работы...");
+                    break;
+                }
 
                 switch (choice) {
                     case itemCmd:
@@ -60,22 +64,31 @@ public class ViewController {
                         clearConsole();
                         AnnouncementService.createAnnouncement(currentUser);
                         break;
+                    case profCmd:
+                        clearConsole();
+                        currentUser = UserService.modify(currentUser);
+                        break;
+                    case idCmd:
+                        lookupProfileById();
+                        break;
                 }
             }
         } else {
-            while (true) {
+            while (currentUser!=null) {
                 clearConsole();
                 System.out.println("=== МЕНЮ МОДЕРАТОРА ===");
                 System.out.println(itemCmd + " - Список заявок на аренду вещей");
                 System.out.println(newsCmd + " - Список заявок на одобрение новостей");
                 System.out.println(taskCmd + " - Список заявок на одобрение задач");
+                System.out.println(profCmd + " - Профиль");
+                System.out.println(idCmd + " - Поиск по ID");
 
-        String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
-        if (choice == null) {
-          clearConsole();
-          System.out.println("Завершение работы...");
-          break;
-        }
+                String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+                if (choice == null) {
+                    clearConsole();
+                    System.out.println("Завершение работы...");
+                    break;
+                }
 
                 switch (choice) {
                     case itemCmd:
@@ -87,23 +100,67 @@ public class ViewController {
                     case taskCmd:
                         openTasksFeed();
                         break;
+                    case profCmd:
+                        clearConsole();
+                        currentUser = UserService.modify(currentUser);
+                        break;
+                    case idCmd:
+                        lookupProfileById();
+                        break;
                 }
-
             }
         }
     }
 
-  private void openItemsFeed() {
-    browseFeed(AnnouncementTableName.ITEMS, "ЛЕНТА ВЕЩЕЙ");
-  }
+    private void lookupProfileById() {
+        final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
+        final String deleteCmd = "delete";
+        final String backCmd = "back";
 
-  private void openNewsFeed() {
-    browseFeed(AnnouncementTableName.NEWS, "ЛЕНТА НОВОСТЕЙ");
-  }
+        while (true) {
+            clearConsole();
+            String idInput = InputReader.readLine("Введите id:", "\\d+", MAX_CYCLES);
+            if (idInput == null) {
+                return;
+            }
 
-  private void openTasksFeed() {
-    browseFeed(AnnouncementTableName.TASKS, "ЛЕНТА ЗАДАЧ");
-  }
+            User user = PostgreSQL.getUser(Integer.parseInt(idInput));
+            if (user == null) {
+                System.out.println("Такого пользователя не существует");
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else {
+                System.out.println(user.toString());
+
+                if (isAdmin) {
+                    List<String> commands = new ArrayList<>();
+                    commands.add(deleteCmd);
+                    commands.add(backCmd);
+                    System.out.println("\nКоманды:");
+                    System.out.println(deleteCmd + " - Удалить пользователя");
+                    System.out.println(backCmd + " - Продолжить поиск");
+
+                    String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+                    if (choice != null && choice.equals(deleteCmd)) {
+                        UserService.delete(user);
+                        System.out.println("Пользователь удалён.");
+                        InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+                    }
+                }
+            }
+        }
+    }
+
+    private void openItemsFeed() {
+        browseFeed(AnnouncementTableName.ITEMS, "ЛЕНТА ВЕЩЕЙ");
+    }
+
+    private void openNewsFeed() {
+        browseFeed(AnnouncementTableName.NEWS, "ЛЕНТА НОВОСТЕЙ");
+    }
+
+    private void openTasksFeed() {
+        browseFeed(AnnouncementTableName.TASKS, "ЛЕНТА ЗАДАЧ");
+    }
 
     private void browseFeed(AnnouncementTableName tableName, String feedTitle) {
         final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
@@ -204,7 +261,7 @@ public class ViewController {
                     System.out.println("Объявление одобрено.");
                     return true;
                 } else if (choice.equals(rejectCmd)) {
-                    PostgreSQL.delete(announcement.getId(), tableName);
+                    PostgreSQL.deleteAnnouncement(announcement.getId(), tableName);
                     System.out.println("Объявление удалено.");
                     return true;
                 }
