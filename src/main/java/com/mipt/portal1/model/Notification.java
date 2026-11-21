@@ -15,17 +15,17 @@ public class Notification implements Feedable {
 
     @Override
     public String toString() {
-        return String.format("[%s] %s\n",
+        return String.format("[%s] %s",
                 status, title);
     }
 
     @Override
     public String toDetailedString() {
-        return String.format("[%s] %s\n %s \n",
+        return String.format("[%s] %s\n%s \n",
                 status, title, message);
     }
 
     public void markAsRead(){
-        this.status = "READ";
+        this.status = "Просмотрено";
     }
 }

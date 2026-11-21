@@ -234,12 +234,13 @@ public class ViewController {
         }
 
         final String backCmd = "back";
-        notification.markAsRead();
 
         while (true) {
             clearConsole();
             System.out.println("=== УВЕДОМЛЕНИЕ ===");
             System.out.println(notification.toDetailedString());
+            notification.markAsRead();
+            PostgreSQL.updateNotificationStatus(notification.getId(), "Просмотрено");
             System.out.println("Команды:");
             System.out.println(backCmd + " - Назад");
 

@@ -230,6 +230,11 @@ public class PostgreSQL {
                 statusSql + ")");
     }
 
+    public static void updateNotificationStatus(int notificationId, String status) {
+        String sql = "UPDATE notifications SET status = '" + status + "' WHERE id = " + notificationId + ";";
+        executeUpdate(sql);
+    }
+
     private static String buildFilterCondition(FeedableTables tableName, boolean isAdmin, int userId) {
         if (tableName == FeedableTables.NOTIFICATIONS) {
             return " WHERE user_id = " + userId + " ";
