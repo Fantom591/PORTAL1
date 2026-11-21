@@ -8,146 +8,170 @@ import com.mipt.portal1.model.*;
 import com.mipt.portal1.model.announcement.*;
 
 public class PostgreSQL {
-  //  здесь нужно ввести данные своей бд
-  private static final String URL = "jdbc:postgresql://localhost:5432/portal";
-  private static final String USER = "postgres";
-  private static final String PASSWORD = "0";
+    //  здесь нужно ввести данные своей бд
+    private static final String URL = "jdbc:postgresql://localhost:5432/portal";
+    private static final String USER = "postgres";
+    private static final String PASSWORD = "0";
 
-  private PostgreSQL() {
-  }
-
-  // SELECT
-  static private String executeQuery(String sql) {
-    try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
-         Statement stmt = conn.createStatement();
-         ResultSet rs = stmt.executeQuery(sql)) {
-
-      while (rs.next()) {
-        return rs.getString(1);
-      }
-    } catch (SQLException e) {
-      e.printStackTrace();
+    private PostgreSQL() {
     }
-    return "";
-  }
 
-  public static Boolean isContainsEmail(String email) {
-    return !"".equals(executeQuery("SELECT ID FROM users WHERE email='" + email + "'"));
-  }
+    // SELECT
+    static private String executeQuery(String sql) {
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
 
-  public static Boolean isAdmin(int id) {
-    return "t".equals(executeQuery("SELECT is_Admin FROM users WHERE id='" + id + "'"));
-  }
-
-  public static String getEmail(int id) {
-    return executeQuery("SELECT email FROM users WHERE id='" + id + "'");
-  }
-
-  public static Password getPassword(String email) {
-    return new Password(executeQuery("SELECT password_hash FROM users WHERE email='" + email + "'"),
-      executeQuery("SELECT salt FROM users WHERE email='" + email + "'"));
-  }
-
-  public static int getID(String email) {
-    return Integer.valueOf(executeQuery("SELECT id FROM users WHERE email='" + email + "'"));
-  }
-
-  public static String getName(int id) {
-    return executeQuery("SELECT name FROM users WHERE id='" + id + "'");
-  }
-
-  public static String getDescription(int id) {
-    return executeQuery("SELECT description FROM users WHERE id='" + id + "'");
-  }
-
-  public static int getRoomNum(int id) {
-    return Integer.valueOf(executeQuery("SELECT room_num FROM users WHERE id='" + id + "'"));
-  }
-
-  public static String getContact(int id) {
-    return executeQuery("SELECT contact FROM users WHERE id='" + id + "'");
-  }
-
-  public static int getRating(int id) {
-    return Integer.valueOf(executeQuery("SELECT rating FROM users WHERE id='" + id + "'"));
-  }
-
-  public static User getUser(int id) {
-    String email = getEmail(id);
-    String name = getName(id);
-    String description = getDescription(id);
-    int roomNum = getRoomNum(id);
-    String contact = getContact(id);
-    int rating = getRating(id);
-    return new User(id, email, name, description, roomNum, contact, rating);
-  }
-
-  public static int getNewID() {
-    String id = executeQuery("SELECT MAX(id) FROM users");
-    if (id == null) {
-      return 1;
-    }
-    return Integer.valueOf(id) + 1;
-  }
-
-  // Метод для INSERT/UPDATE/DELETE
-  private static int executeUpdate(String sql) {
-    try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
-         Statement stmt = conn.createStatement()) {
-      stmt.executeUpdate(sql, Statement.RETURN_GENERATED_KEYS);
-      try (ResultSet rs = stmt.getGeneratedKeys()) {
-        if (rs.next()) {
-          return rs.getInt(1);
+            while (rs.next()) {
+                return rs.getString(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
-      }
-    } catch (SQLException e) {
-      e.printStackTrace();
+        return "";
     }
-    return -1;
-  }
 
-  public static void approve(int id, AnnouncementTableName tableName) {
-    String sql = "UPDATE " + tableName.toString() + " SET status='AVAILABLE' WHERE id='" + id + "';";
-    executeUpdate(sql);
-  }
+    public static Boolean isContainsEmail(String email) {
+        return !"".equals(executeQuery("SELECT ID FROM users WHERE email='" + email + "'"));
+    }
 
-  public static void delete(int id, AnnouncementTableName tableName) {
-    String sql = "DELETE FROM " + tableName.toString() + " WHERE id='" + id + "';";
-    executeUpdate(sql);
-  }
+    public static Boolean isAdmin(int id) {
+        return "t".equals(executeQuery("SELECT is_Admin FROM users WHERE id='" + id + "'"));
+    }
 
-  public static void addUser(User user, Password password) {
-    executeUpdate("INSERT INTO users (name, email, description, room_Num, contact, password_hash, salt, rating)" +
-      "VALUES (" +
-      "'" + user.getName() + "', " +
-      "'" + user.getEmail() + "', " +
-      "'" + user.getDescription() + "', " +
-      "'" + user.getRoomNum() + "', " +
-      "'" + user.getContact() + "', " +
-      "'" + password.hash() + "', " +
-      "'" + password.salt() + "', " +
-      "'" + user.getRating() + "')");
+    public static String getEmail(int id) {
+        return executeQuery("SELECT email FROM users WHERE id='" + id + "'");
+    }
 
-  }
+    public static Password getPassword(String email) {
+        return new Password(executeQuery("SELECT password_hash FROM users WHERE email='" + email + "'"),
+                executeQuery("SELECT salt FROM users WHERE email='" + email + "'"));
+    }
 
-  public static int addAnnouncement(Announcement announcement) {
-    if (announcement instanceof Item) return addItem((Item) announcement);
-    if (announcement instanceof News) return addNews((News) announcement);
-    if (announcement instanceof Task) return addTask((Task) announcement);
-    throw new IllegalArgumentException("Unknown announcement type");
-  }
+    public static int getID(String email) {
+        return Integer.valueOf(executeQuery("SELECT id FROM users WHERE email='" + email + "'"));
+    }
 
-  public static int addItem(Item item) {
-    return executeUpdate("INSERT INTO items (author_id, title, description, status, created_at, rent_condition, location) " +
-      "VALUES (" +
-      item.getAuthorId() + ", " +
-      "'" + item.getTitle() + "', " +
-      "'" + item.getDescription() + "', " +
-      "'" + item.getStatus() + "', " +
-      "'" + item.getCreatedAt() + "', " +
-      "'" + item.getRentCondition() + "', " +
-      "'" + item.getLocation() + "')");
-  }
+    public static String getName(int id) {
+        return executeQuery("SELECT name FROM users WHERE id='" + id + "'");
+    }
+
+    public static String getDescription(int id) {
+        return executeQuery("SELECT description FROM users WHERE id='" + id + "'");
+    }
+
+    public static int getRoomNum(int id) {
+        return Integer.valueOf(executeQuery("SELECT room_num FROM users WHERE id='" + id + "'"));
+    }
+
+    public static String getContact(int id) {
+        return executeQuery("SELECT contact FROM users WHERE id='" + id + "'");
+    }
+
+    public static int getRating(int id) {
+        return Integer.valueOf(executeQuery("SELECT rating FROM users WHERE id='" + id + "'"));
+    }
+
+    public static User getUser(int id) {
+        String email = getEmail(id);
+        String name = getName(id);
+        String description = getDescription(id);
+        int roomNum = getRoomNum(id);
+        String contact = getContact(id);
+        int rating = getRating(id);
+        return new User(id, email, name, description, roomNum, contact, rating);
+    }
+
+    public static int getNewID() {
+        String id = executeQuery("SELECT MAX(id) FROM users");
+        if (id == null) {
+            return 1;
+        }
+        return Integer.valueOf(id) + 1;
+    }
+
+    // Метод для INSERT/UPDATE/DELETE
+    private static int executeUpdate(String sql) {
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate(sql, Statement.RETURN_GENERATED_KEYS);
+            try (ResultSet rs = stmt.getGeneratedKeys()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return -1;
+    }
+
+    public static void approve(int id, AnnouncementTableName tableName) {
+        String sql = "UPDATE " + tableName.toString() + " SET status='AVAILABLE' WHERE id='" + id + "';";
+        executeUpdate(sql);
+    }
+
+    public static void deleteAnnouncement(int id, AnnouncementTableName tableName) {
+        String sql = "DELETE FROM " + tableName.toString() + " WHERE id='" + id + "';";
+        executeUpdate(sql);
+    }
+
+    public static void addUser(User user, Password password) {
+        executeUpdate("INSERT INTO users (name, email, description, room_Num, contact, password_hash, salt, rating)" +
+                "VALUES (" +
+                "'" + user.getName() + "', " +
+                "'" + user.getEmail() + "', " +
+                "'" + user.getDescription() + "', " +
+                "'" + user.getRoomNum() + "', " +
+                "'" + user.getContact() + "', " +
+                "'" + password.hash() + "', " +
+                "'" + password.salt() + "', " +
+                "'" + user.getRating() + "')");
+
+    }
+
+    public static void deleteUser(int id) {
+        executeUpdate("DELETE FROM users WHERE id = " + id);
+    }
+
+    public static User changeUserName(int id, String name){
+        executeUpdate("UPDATE users SET name = '" + name + "' WHERE id = " + id);
+        return getUser(id);
+    }
+
+    public static User changeUserDescription(int id, String description) {
+        executeUpdate("UPDATE users SET description = '" + description + "' WHERE id = " + id);
+        return getUser(id);
+    }
+
+    public static User changeUserRoomNum(int id, int roomNum) {
+        executeUpdate("UPDATE users SET room_num = " + roomNum + " WHERE id = " + id);
+        return getUser(id);
+    }
+
+    public static User changeUserContact(int id, String contact) {
+        executeUpdate("UPDATE users SET contact = '" + contact + "' WHERE id = " + id);
+        return getUser(id);
+    }
+
+    public static int addAnnouncement(Announcement announcement) {
+        if (announcement instanceof Item) return addItem((Item) announcement);
+        if (announcement instanceof News) return addNews((News) announcement);
+        if (announcement instanceof Task) return addTask((Task) announcement);
+        throw new IllegalArgumentException("Unknown announcement type");
+    }
+
+    public static int addItem(Item item) {
+        return executeUpdate("INSERT INTO items (author_id, title, description, status, created_at, rent_condition, location) " +
+                "VALUES (" +
+                item.getAuthorId() + ", " +
+                "'" + item.getTitle() + "', " +
+                "'" + item.getDescription() + "', " +
+                "'" + item.getStatus() + "', " +
+                "'" + item.getCreatedAt() + "', " +
+                "'" + item.getRentCondition() + "', " +
+                "'" + item.getLocation() + "')");
+    }
 
     public static void setItemTaker(int itemId, int takerId) {
         String sql = "UPDATE items SET taker_id = " + takerId + " WHERE id = " + itemId + ";";
@@ -159,28 +183,28 @@ public class PostgreSQL {
         executeUpdate(sql);
     }
 
-  public static int addNews(News news) {
-    return executeUpdate("INSERT INTO news (author_id, title, description, category, created_at) " +
-      "VALUES (" +
-      news.getAuthorId() + ", " +
-      "'" + news.getTitle() + "', " +
-      "'" + news.getDescription() + "', " +
-      "'" + news.getCategory().getName()+"', " +
-      "'" + news.getCreatedAt() + "')");
-  }
+    public static int addNews(News news) {
+        return executeUpdate("INSERT INTO news (author_id, title, description, category, created_at) " +
+                "VALUES (" +
+                news.getAuthorId() + ", " +
+                "'" + news.getTitle() + "', " +
+                "'" + news.getDescription() + "', " +
+                "'" + news.getCategory().getName() + "', " +
+                "'" + news.getCreatedAt() + "')");
+    }
 
-  public static int addTask(Task task) {
-    return executeUpdate("INSERT INTO tasks (author_id, title, description, status, created_at, category, payment_type, rating) " +
-      "VALUES (" +
-      task.getAuthorId() + ", " +
-      "'" + task.getTitle() + "', " +
-      "'" + task.getDescription() + "', " +
-      "'" + task.getStatus() + "', " +
-      "'" + task.getCreatedAt() + "', " +
-      "'" + task.getCategory() + "', " +
-      "'" + task.getPaymentType() + "', " +
-      task.getRating() + ")");
-  }
+    public static int addTask(Task task) {
+        return executeUpdate("INSERT INTO tasks (author_id, title, description, status, created_at, category, payment_type, rating) " +
+                "VALUES (" +
+                task.getAuthorId() + ", " +
+                "'" + task.getTitle() + "', " +
+                "'" + task.getDescription() + "', " +
+                "'" + task.getStatus() + "', " +
+                "'" + task.getCreatedAt() + "', " +
+                "'" + task.getCategory() + "', " +
+                "'" + task.getPaymentType() + "', " +
+                task.getRating() + ")");
+    }
 
 
     public static void setTaskPerformer(int taskId, int performerId) {
@@ -194,201 +218,200 @@ public class PostgreSQL {
     }
 
 
-
-  public static int addNotification(Notification notification) {
-    return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
-      "VALUES (" +
-      notification.getUserId() + ", " +
-      "'" + notification.getTitle() + "', " +
-      "'" + notification.getMessage() + "', " +
-      notification.getStatus() + ")");
-  }
-
-  static final String adminCondition = " Where status='WAIT' ";
-  static final String userCondition = " Where status<>'WAIT' ";
-
-  public static List<Announcement> getFirstPage(int limit, AnnouncementTableName tableName, boolean isAdmin) {
-    String sql;
-    if (isAdmin)
-      sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id ASC LIMIT " + limit;
-    else
-      sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id ASC LIMIT " + limit;
-    return fetchPage(sql, tableName);
-  }
-
-  public static boolean hasNextPage(int rightmostId, AnnouncementTableName tableName, boolean isAdmin) {
-    String sql;
-    if (isAdmin)
-      sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id DESC LIMIT 1";
-    else
-      sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id DESC LIMIT 1";
-    String res = executeQuery(sql);
-    try {
-      return rightmostId != Integer.parseInt(res);
-    } catch (Exception e) {
-      return false;
+    public static int addNotification(Notification notification) {
+        return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
+                "VALUES (" +
+                notification.getUserId() + ", " +
+                "'" + notification.getTitle() + "', " +
+                "'" + notification.getMessage() + "', " +
+                notification.getStatus() + ")");
     }
-  }
 
-  public static boolean hasPrevPage(int leftmostId, AnnouncementTableName tableName, boolean isAdmin) {
-    String sql;
-    if (isAdmin)
-      sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id ASC LIMIT 1";
-    else
-      sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id ASC LIMIT 1";
-    String res = executeQuery(sql);
-    try {
-      return leftmostId != Integer.parseInt(res);
-    } catch (Exception e) {
-      return false;
+    static final String adminCondition = " Where status='WAIT' ";
+    static final String userCondition = " Where status<>'WAIT' ";
+
+    public static List<Announcement> getFirstPage(int limit, AnnouncementTableName tableName, boolean isAdmin) {
+        String sql;
+        if (isAdmin)
+            sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id ASC LIMIT " + limit;
+        else
+            sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id ASC LIMIT " + limit;
+        return fetchPage(sql, tableName);
     }
-  }
 
-  public static List<Announcement> getNextPage(int rightmostId, int limit, AnnouncementTableName tableName, boolean isAdmin) {
-    String sql;
-    if (isAdmin)
-      sql = "SELECT * FROM " + tableName + adminCondition + "&& id > " + rightmostId + " ORDER BY id ASC LIMIT " + limit;
-    else
-      sql = "SELECT * FROM " + tableName + userCondition + "&& id > " + rightmostId + " ORDER BY id ASC LIMIT " + limit;
-    return fetchPage(sql, tableName);
-  }
-
-  public static List<Announcement> getPrevPage(int leftmostId, int limit, AnnouncementTableName tableName, boolean isAdmin) {
-    String sql;
-    if (isAdmin)
-      sql = "SELECT * FROM (SELECT * FROM " + tableName + adminCondition + "&& id < " + leftmostId + " ORDER BY id DESC LIMIT " + limit + ") sub" + adminCondition + "ORDER BY id ASC";
-    else
-      sql = "SELECT * FROM (SELECT * FROM " + tableName + userCondition + "&& id < " + leftmostId + " ORDER BY id DESC LIMIT " + limit + ") sub" + userCondition + "ORDER BY id ASC";
-    return fetchPage(sql, tableName);
-  }
-
-  private static List<Announcement> fetchPage(String sql, AnnouncementTableName tableName) {
-    List<Announcement> result = new ArrayList<>();
-    try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
-         Statement stmt = conn.createStatement();
-         ResultSet rs = stmt.executeQuery(sql)) {
-
-      while (rs.next()) result.add(resSetToAnnouncement(rs, tableName));
-    } catch (SQLException e) {
-      e.printStackTrace();
-    }
-    return result;
-  }
-
-  private static Announcement resSetToAnnouncement(ResultSet rs, AnnouncementTableName tableName) throws SQLException, IllegalArgumentException {
-    int id = rs.getInt("id");
-    int authorId = rs.getInt("author_id");
-    String title = rs.getString("title");
-    String description = rs.getString("description");
-    LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
-
-
-    switch (tableName) {
-      case ITEMS:
-        ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
-        String rentCondition = rs.getString("rent_condition");
-        String location = rs.getString("location");
-        return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, null);
-      case NEWS:
-        NewsCategory categ=NewsCategory.ENTERTAINMENT;
-        String cat=rs.getString("category");
-        switch (cat){
-          case "учёба":
-            categ=NewsCategory.STUDY;
-            break;
-          case "игры":
-            categ=NewsCategory.GAMES;
-            break;
-          case "спорт":
-            categ=NewsCategory.SPORT;
-            break;
+    public static boolean hasNextPage(int rightmostId, AnnouncementTableName tableName, boolean isAdmin) {
+        String sql;
+        if (isAdmin)
+            sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id DESC LIMIT 1";
+        else
+            sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id DESC LIMIT 1";
+        String res = executeQuery(sql);
+        try {
+            return rightmostId != Integer.parseInt(res);
+        } catch (Exception e) {
+            return false;
         }
-        return new News(id, authorId, title, description, createdAt,categ);
-      case TASKS:
-        TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
-        String category = rs.getString("category");
-        String paymentType = rs.getString("payment_type");
-        int rating = rs.getInt("rating");
-        return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, null);
-      default:
-        throw new IllegalArgumentException("Unknown table name: " + tableName);
     }
-  }
 
-  //Просмотр таблицы для дебага
-  //---------------------------------------
-  static private void printSeparator(int[] widths) {
-    StringBuilder sb = new StringBuilder("+");
-    for (int w : widths) {
-      sb.append("-".repeat(w + 2)).append("+");
-    }
-    System.out.println(sb);
-  }
-
-  static private void printRow(List<String> cells, int[] widths) {
-    StringBuilder sb = new StringBuilder("|");
-    for (int i = 0; i < cells.size(); i++) {
-      sb.append(" ").append(padRight(cells.get(i), widths[i])).append(" |");
-    }
-    System.out.println(sb);
-  }
-
-  static private String padRight(String s, int width) {
-    return s + " ".repeat(Math.max(0, width - s.length()));
-  }
-
-  static void printTable(String sql) {
-
-    try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
-         Statement stmt = conn.createStatement();
-         ResultSet rs = stmt.executeQuery(sql)) {
-
-      ResultSetMetaData meta = rs.getMetaData();
-      int columnCount = meta.getColumnCount();
-
-      // 1. Имена колонок
-      List<String> headers = new ArrayList<>();
-      for (int i = 1; i <= columnCount; i++) {
-        headers.add(meta.getColumnName(i));
-      }
-
-      // 2. Все строки в виде списка списков
-      List<List<String>> rows = new ArrayList<>();
-      while (rs.next()) {
-        List<String> row = new ArrayList<>();
-        for (int i = 1; i <= columnCount; i++) {
-          String value = rs.getString(i);
-          row.add(value == null ? "NULL" : value);
+    public static boolean hasPrevPage(int leftmostId, AnnouncementTableName tableName, boolean isAdmin) {
+        String sql;
+        if (isAdmin)
+            sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id ASC LIMIT 1";
+        else
+            sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id ASC LIMIT 1";
+        String res = executeQuery(sql);
+        try {
+            return leftmostId != Integer.parseInt(res);
+        } catch (Exception e) {
+            return false;
         }
-        rows.add(row);
-      }
-
-      // 3. Считаем ширину каждой колонки (максимум из заголовка и значений)
-      int[] widths = new int[columnCount];
-      for (int i = 0; i < columnCount; i++) {
-        widths[i] = headers.get(i).length();
-      }
-      for (List<String> row : rows) {
-        for (int i = 0; i < columnCount; i++) {
-          widths[i] = Math.max(widths[i], row.get(i).length());
-        }
-      }
-
-      // 4. Печатаем разделитель, заголовки, разделитель
-      printSeparator(widths);
-      printRow(headers, widths);
-      printSeparator(widths);
-
-      // 5. Печатаем данные
-      for (List<String> row : rows) {
-        printRow(row, widths);
-      }
-      printSeparator(widths);
-
-      System.out.println("Строк: " + rows.size());
-    } catch (SQLException e) {
-      e.printStackTrace();
     }
-  }
-  //----------------------------------------
+
+    public static List<Announcement> getNextPage(int rightmostId, int limit, AnnouncementTableName tableName, boolean isAdmin) {
+        String sql;
+        if (isAdmin)
+            sql = "SELECT * FROM " + tableName + adminCondition + "&& id > " + rightmostId + " ORDER BY id ASC LIMIT " + limit;
+        else
+            sql = "SELECT * FROM " + tableName + userCondition + "&& id > " + rightmostId + " ORDER BY id ASC LIMIT " + limit;
+        return fetchPage(sql, tableName);
+    }
+
+    public static List<Announcement> getPrevPage(int leftmostId, int limit, AnnouncementTableName tableName, boolean isAdmin) {
+        String sql;
+        if (isAdmin)
+            sql = "SELECT * FROM (SELECT * FROM " + tableName + adminCondition + "&& id < " + leftmostId + " ORDER BY id DESC LIMIT " + limit + ") sub" + adminCondition + "ORDER BY id ASC";
+        else
+            sql = "SELECT * FROM (SELECT * FROM " + tableName + userCondition + "&& id < " + leftmostId + " ORDER BY id DESC LIMIT " + limit + ") sub" + userCondition + "ORDER BY id ASC";
+        return fetchPage(sql, tableName);
+    }
+
+    private static List<Announcement> fetchPage(String sql, AnnouncementTableName tableName) {
+        List<Announcement> result = new ArrayList<>();
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            while (rs.next()) result.add(resSetToAnnouncement(rs, tableName));
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return result;
+    }
+
+    private static Announcement resSetToAnnouncement(ResultSet rs, AnnouncementTableName tableName) throws SQLException, IllegalArgumentException {
+        int id = rs.getInt("id");
+        int authorId = rs.getInt("author_id");
+        String title = rs.getString("title");
+        String description = rs.getString("description");
+        LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
+
+
+        switch (tableName) {
+            case ITEMS:
+                ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
+                String rentCondition = rs.getString("rent_condition");
+                String location = rs.getString("location");
+                return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, null);
+            case NEWS:
+                NewsCategory categ = NewsCategory.ENTERTAINMENT;
+                String cat = rs.getString("category");
+                switch (cat) {
+                    case "учёба":
+                        categ = NewsCategory.STUDY;
+                        break;
+                    case "игры":
+                        categ = NewsCategory.GAMES;
+                        break;
+                    case "спорт":
+                        categ = NewsCategory.SPORT;
+                        break;
+                }
+                return new News(id, authorId, title, description, createdAt, categ);
+            case TASKS:
+                TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
+                String category = rs.getString("category");
+                String paymentType = rs.getString("payment_type");
+                int rating = rs.getInt("rating");
+                return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, null);
+            default:
+                throw new IllegalArgumentException("Unknown table name: " + tableName);
+        }
+    }
+
+    //Просмотр таблицы для дебага
+    //---------------------------------------
+    static private void printSeparator(int[] widths) {
+        StringBuilder sb = new StringBuilder("+");
+        for (int w : widths) {
+            sb.append("-".repeat(w + 2)).append("+");
+        }
+        System.out.println(sb);
+    }
+
+    static private void printRow(List<String> cells, int[] widths) {
+        StringBuilder sb = new StringBuilder("|");
+        for (int i = 0; i < cells.size(); i++) {
+            sb.append(" ").append(padRight(cells.get(i), widths[i])).append(" |");
+        }
+        System.out.println(sb);
+    }
+
+    static private String padRight(String s, int width) {
+        return s + " ".repeat(Math.max(0, width - s.length()));
+    }
+
+    static void printTable(String sql) {
+
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            ResultSetMetaData meta = rs.getMetaData();
+            int columnCount = meta.getColumnCount();
+
+            // 1. Имена колонок
+            List<String> headers = new ArrayList<>();
+            for (int i = 1; i <= columnCount; i++) {
+                headers.add(meta.getColumnName(i));
+            }
+
+            // 2. Все строки в виде списка списков
+            List<List<String>> rows = new ArrayList<>();
+            while (rs.next()) {
+                List<String> row = new ArrayList<>();
+                for (int i = 1; i <= columnCount; i++) {
+                    String value = rs.getString(i);
+                    row.add(value == null ? "NULL" : value);
+                }
+                rows.add(row);
+            }
+
+            // 3. Считаем ширину каждой колонки (максимум из заголовка и значений)
+            int[] widths = new int[columnCount];
+            for (int i = 0; i < columnCount; i++) {
+                widths[i] = headers.get(i).length();
+            }
+            for (List<String> row : rows) {
+                for (int i = 0; i < columnCount; i++) {
+                    widths[i] = Math.max(widths[i], row.get(i).length());
+                }
+            }
+
+            // 4. Печатаем разделитель, заголовки, разделитель
+            printSeparator(widths);
+            printRow(headers, widths);
+            printSeparator(widths);
+
+            // 5. Печатаем данные
+            for (List<String> row : rows) {
+                printRow(row, widths);
+            }
+            printSeparator(widths);
+
+            System.out.println("Строк: " + rows.size());
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    //----------------------------------------
 }
