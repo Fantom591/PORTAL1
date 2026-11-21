@@ -11,6 +11,8 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ../ddl:/docker-entrypoint-initdb.d
+      - ../ddl:/docker-entrypoint-initdb.d/ddl
+      - ../dml:/docker-entrypoint-initdb.d/dml
+      - ../scripts/runSQL.sh:/docker-entrypoint-initdb.d/runSQL.sh
 volumes:
   pgdata:
