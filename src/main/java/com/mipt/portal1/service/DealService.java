@@ -4,26 +4,24 @@ import com.mipt.portal1.model.announcement.*;
 import com.mipt.portal1.repository.PostgreSQL;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class DealService {
 
-    public boolean takeTask(Task task, User worker) {
+    public void takeTask(Task task, User worker) {
         if (task.getStatus() != TaskStatus.AVAILABLE) {
             System.out.println("Ошибка: Задание уже в работе или завершено.");
-            return false;
+            return;
         }
 
         if (task.getAuthorId().equals(worker.getID())) {
             System.out.println("Ошибка: Нельзя взять собственное задание.");
-            return false;
+            return;
         }
 
         if (worker.getRating() < task.getRating()) {
             System.out.println("Отказ: Недостаточный рейтинг.");
-            return false;
+            return;
         }
 
         PostgreSQL.addTaskResponse(task.getId(), worker.getID());
@@ -39,7 +37,6 @@ public class DealService {
         PostgreSQL.addNotification(notification);
 
         System.out.println("Вы откликнулись на задание: " + task.getTitle());
-        return true;
     }
 
     public boolean hasResponded(Task task, User user) {
@@ -83,9 +80,8 @@ public class DealService {
             return false;
         }
 
-        PostgreSQL.assignTaskPerformer(task.getId(), worker.getID(), TaskStatus.IN_PROGRESS);
-        PostgreSQL.clearTaskResponses(task.getId());
-        task.setStatus(TaskStatus.IN_PROGRESS);
+        PostgreSQL.setTaskPerformer(task.getId(), worker.getID());
+        PostgreSQL.updateTaskStatus(task.getId(), TaskStatus.IN_PROGRESS);
 
         Notification notification = new Notification(
                 null,
@@ -110,7 +106,7 @@ public class DealService {
         }
 
         PostgreSQL.updateTaskStatus(task.getId(), TaskStatus.AVAILABLE);
-        PostgreSQL.setPerformerId(task.getId(), null);
+        PostgreSQL.clearTaskPerformer(task.getId());
 
         Notification notification = new Notification(
                 null,

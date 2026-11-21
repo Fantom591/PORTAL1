@@ -201,7 +201,7 @@ public class PostgreSQL {
       notification.getUserId() + ", " +
       "'" + notification.getTitle() + "', " +
       "'" + notification.getMessage() + "', " +
-      notification.getStatus() + ")");
+      "'" + notification.getStatus() + "')");
   }
 
   static final String adminCondition = " Where status='WAIT' ";
@@ -426,13 +426,6 @@ public class PostgreSQL {
         }
         return userIds;
 
-    }
-
-
-    // назначить перформера и обновить статус таски
-    public static void assignTaskPerformer(int taskId, int performerId, TaskStatus status) {
-        String sql = "UPDATE tasks SET performer_id = " + performerId + ", status = '" + status.name() + "' WHERE id = " + taskId + ";";
-        executeUpdate(sql);
     }
 
     // обновить только статус таски
