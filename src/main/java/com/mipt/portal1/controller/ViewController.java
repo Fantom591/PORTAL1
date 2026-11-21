@@ -300,10 +300,28 @@ public class ViewController {
                 if (choice.equals(approveCmd)) {
                     PostgreSQL.approve(announcement.getId(), tableName);
                     System.out.println("Объявление одобрено.");
+                    Notification notification = new Notification(
+                            null,
+                            announcement.getAuthorId(),
+                            "Объявление прошло модерацию: " + announcement.getTitle(),
+                            "Ваше объявление " + announcement.getTitle() + " прошло модерацию и теперь доступно к просмотру.",
+                            "Новое"
+                    );
+                    PostgreSQL.addNotification(notification);
+
                     return true;
                 } else if (choice.equals(rejectCmd)) {
                     PostgreSQL.deleteAnnouncement(announcement.getId(), tableName);
                     System.out.println("Объявление удалено.");
+                    Notification notification = new Notification(
+                            null,
+                            announcement.getAuthorId(),
+                            "Объявление не прошло модерацию: " + announcement.getTitle(),
+                            "Ваше объявление " + announcement.getTitle() + " не прошло модерацию и было удалено.",
+                            "Новое"
+                    );
+                    PostgreSQL.addNotification(notification);
+
                     return true;
                 }
             } else if (tableName == FeedableTables.TASKS) {
