@@ -12,13 +12,17 @@ public class Item extends Announcement {
     private final String location;
 
     @Setter
+    private Integer takerId;
+
+    @Setter
     private ItemStatus status;
 
-    public Item(Integer id, Integer authorId, String title, String description, ItemStatus status, LocalDateTime createdAt, String rentCondition, String location) {
+    public Item(Integer id, Integer authorId, String title, String description, ItemStatus status, LocalDateTime createdAt, String rentCondition, String location, Integer takerId) {
         super(id, authorId, title, description, createdAt);
         this.rentCondition = rentCondition;
         this.location = location;
         this.status = status;
+        this.takerId = takerId;
     }
 
     @Override

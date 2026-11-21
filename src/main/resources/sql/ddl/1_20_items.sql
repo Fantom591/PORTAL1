@@ -10,5 +10,5 @@ rent_condition TEXT,
 location TEXT);
 
 ALTER TABLE items
-ADD COLUMN performer_id INTEGER,
-ADD FOREIGN KEY (performer_id) REFERENCES users(id);
+ADD COLUMN taker_id INTEGER,
+ADD FOREIGN KEY (taker_id) REFERENCES users(id);
