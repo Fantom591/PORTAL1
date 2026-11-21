@@ -3,8 +3,10 @@ package com.mipt.portal1.controller;
 import com.mipt.portal1.model.AnnouncementTableName;
 import com.mipt.portal1.model.Feed;
 import com.mipt.portal1.model.User;
+import com.mipt.portal1.model.announcement.*;
 import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.service.AnnouncementService;
+import com.mipt.portal1.service.DealService;
 import com.mipt.portal1.service.FeedService;
 import com.mipt.portal1.util.InputReader;
 
@@ -12,174 +14,361 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ViewController {
-  private final User currentUser;
-  private static final int MAX_CYCLES = 5;
+    private final User currentUser;
+    private static final int MAX_CYCLES = 5;
 
-  public ViewController(User currentUser) {
-    this.currentUser = currentUser;
-  }
+    public ViewController(User currentUser) {
+        this.currentUser = currentUser;
+    }
 
-  public void mainMenu() {
-    final String itemCmd = "item";
-    final String newsCmd = "news";
-    final String taskCmd = "task";
-    final String addCmd = "add";
-    List<String> commands = List.of(itemCmd, newsCmd, taskCmd, addCmd);
-    if (!PostgreSQL.isAdmin(currentUser.getID())) {
-      while (true) {
-        clearConsole();
-        System.out.println("=== ГЛАВНОЕ МЕНЮ ===");
-        System.out.println(itemCmd + " - Лента вещей");
-        System.out.println(newsCmd + " - Лента новостей");
-        System.out.println(taskCmd + " - Лента задач");
-        System.out.println(addCmd + " - Создать объявление");
 
-        String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
-        if (choice == null) {
-          clearConsole();
-          System.out.println("Завершение работы...");
-          break;
+    private final DealService dealService = new DealService();
+
+    public void mainMenu() {
+        final String itemCmd = "item";
+        final String newsCmd = "news";
+        final String taskCmd = "task";
+        final String addCmd = "add";
+        List<String> commands = List.of(itemCmd, newsCmd, taskCmd, addCmd);
+        if (!PostgreSQL.isAdmin(currentUser.getID())) {
+            while (true) {
+                clearConsole();
+                System.out.println("=== ГЛАВНОЕ МЕНЮ ===");
+                System.out.println(itemCmd + " - Лента вещей");
+                System.out.println(newsCmd + " - Лента новостей");
+                System.out.println(taskCmd + " - Лента задач");
+                System.out.println(addCmd + " - Создать объявление");
+
+                String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+                if (choice == null) {
+                    clearConsole();
+                    System.out.println("Завершение работы...");
+                    break;
+                }
+
+                switch (choice) {
+                    case itemCmd:
+                        openItemsFeed();
+                        break;
+                    case newsCmd:
+                        openNewsFeed();
+                        break;
+                    case taskCmd:
+                        openTasksFeed();
+                        break;
+                    case addCmd:
+                        clearConsole();
+                        AnnouncementService.createAnnouncement(currentUser);
+                        break;
+                }
+            }
+        } else {
+            while (true) {
+                clearConsole();
+                System.out.println("=== МЕНЮ МОДЕРАТОРА ===");
+                System.out.println(itemCmd + " - Список заявок на аренду вещей");
+                System.out.println(newsCmd + " - Список заявок на одобрение новостей");
+                System.out.println(taskCmd + " - Список заявок на одобрение задач");
+
+                String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+                if (choice == null) {
+                    clearConsole();
+                    System.out.println("Завершение работы...");
+                    break;
+                }
+
+                switch (choice) {
+                    case itemCmd:
+                        openItemsFeed();
+                        break;
+                    case newsCmd:
+                        openNewsFeed();
+                        break;
+                    case taskCmd:
+                        openTasksFeed();
+                        break;
+                }
+
+            }
         }
+    }
 
-        switch (choice) {
-          case itemCmd:
-            openItemsFeed();
-            break;
-          case newsCmd:
-            openNewsFeed();
-            break;
-          case taskCmd:
-            openTasksFeed();
-            break;
-          case addCmd:
+    private void openItemsFeed() {
+        browseFeed(AnnouncementTableName.ITEMS, "ЛЕНТА ВЕЩЕЙ");
+    }
+
+    private void openNewsFeed() {
+        browseFeed(AnnouncementTableName.NEWS, "ЛЕНТА НОВОСТЕЙ");
+    }
+
+    private void openTasksFeed() {
+        browseFeed(AnnouncementTableName.TASKS, "ЛЕНТА ЗАДАЧ");
+    }
+
+    private void browseFeed(AnnouncementTableName tableName, String feedTitle) {
+        final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
+        final String nextCmd = "next";
+        final String prevCmd = "prev";
+        final String backCmd = "back";
+
+        Feed feed = FeedService.createFeed(tableName, isAdmin);
+        while (true) {
             clearConsole();
-            AnnouncementService.createAnnouncement(currentUser);
-            break;
-        }
-      }
-    } else {
-      while (true) {
-        clearConsole();
-        System.out.println("=== МЕНЮ МОДЕРАТОРА ===");
-        System.out.println(itemCmd + " - Список заявок на аренду вещей");
-        System.out.println(newsCmd + " - Список заявок на одобрение новостей");
-        System.out.println(taskCmd + " - Список заявок на одобрение задач");
+            System.out.println("=== " + feedTitle + " ===");
+            System.out.println(feed.toString());
 
-        String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
-        if (choice == null) {
-          clearConsole();
-          System.out.println("Завершение работы...");
-          break;
-        }
+            List<String> commands = new ArrayList<>();
+            int announcementsLength = feed.getAnnouncementsLength();
+            for (int i = 1; i <= announcementsLength; i++) {
+                commands.add(Integer.toString(i));
+            }
+            System.out.println("\nКоманды:");
+            if (FeedService.hasNext(feed)) {
+                commands.add(nextCmd);
+                System.out.println(nextCmd + " - Следующая страница (Вправо)");
+            }
+            if (FeedService.hasPrev(feed)) {
+                commands.add(prevCmd);
+                System.out.println(prevCmd + " - Предыдущая страница (Влево)");
+            }
+            commands.add(backCmd);
+            if (announcementsLength != 0) {
+                String tmp = (announcementsLength > 1) ? "1.." + Integer.toString(announcementsLength) : "1";
+                System.out.println(tmp + " - Открыть");
+            }
+            System.out.println(backCmd + " - Назад в главное меню");
 
-        switch (choice) {
-          case itemCmd:
-            openItemsFeed();
-            break;
-          case newsCmd:
-            openNewsFeed();
-            break;
-          case taskCmd:
-            openTasksFeed();
-            break;
+            String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+            if (action == null || action.equals(backCmd)) break;
+            if (action.equals(nextCmd)) feed = FeedService.next(feed);
+            else if (action.equals(prevCmd)) feed = FeedService.prev(feed);
+            else {
+                boolean modified = openAnnouncement(feed.getAnnouncement(Integer.parseInt(action)), tableName);
+                if (modified) {
+                    feed = FeedService.createFeed(tableName, isAdmin);
+                }
+            }
         }
-
-      }
     }
-  }
 
-  private void openItemsFeed() {
-    browseFeed(AnnouncementTableName.ITEMS, "ЛЕНТА ВЕЩЕЙ");
-  }
-
-  private void openNewsFeed() {
-    browseFeed(AnnouncementTableName.NEWS, "ЛЕНТА НОВОСТЕЙ");
-  }
-
-  private void openTasksFeed() {
-    browseFeed(AnnouncementTableName.TASKS, "ЛЕНТА ЗАДАЧ");
-  }
-
-  private void browseFeed(AnnouncementTableName tableName, String feedTitle) {
-    if (!PostgreSQL.isAdmin(currentUser.getID())) {
-      final String nextCmd = "next";
-      final String prevCmd = "prev";
-      final String backCmd = "back";
-      Feed feed = FeedService.createFeed(tableName,false);
-      while (true) {
-        clearConsole();
-        System.out.println("=== " + feedTitle + " ===");
-        System.out.println(feed.toString());
-
-        List<String> commands = new ArrayList<>();
-        System.out.println("\nКоманды:");
-        if (FeedService.hasNext(feed)) {
-          commands.add(nextCmd);
-          System.out.println(nextCmd + " - Следующая страница (Вправо)");
-        }
-        if (FeedService.hasPrev(feed)) {
-          commands.add(prevCmd);
-          System.out.println(prevCmd + " - Предыдущая страница (Влево)");
-        }
-        commands.add(backCmd);
-        System.out.println(backCmd + " - Назад в главное меню");
-
-        String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
-        if (action == null || action.equals(backCmd)) break;
-        if (action.equals(nextCmd)) feed = FeedService.next(feed);
-        else if (action.equals(prevCmd)) feed = FeedService.prev(feed);
-      }
-    }else{
-      final String nextCmd = "next";
-      final String prevCmd = "prev";
-      final String backCmd = "back";
-      Feed feed = FeedService.createFeed(tableName,true);
-      while (true) {
-        clearConsole();
-        System.out.println("=== " + feedTitle + " ===");
-        System.out.println(feed.toString());
-
-        List<String> commands = new ArrayList<>();
-        commands.add("1");
-        commands.add("2");
-        commands.add("3");
-        commands.add("4");
-        commands.add("5");
-        System.out.println("\nКоманды:");
-        if (FeedService.hasNext(feed)) {
-          commands.add(nextCmd);
-          System.out.println(nextCmd + " - Следующая страница (Вправо)");
-        }
-        if (FeedService.hasPrev(feed)) {
-          commands.add(prevCmd);
-          System.out.println(prevCmd + " - Предыдущая страница (Влево)");
-        }
-        commands.add(backCmd);
-        System.out.println(backCmd + " - Назад в главное меню");
-
-        String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
-        if (action == null || action.equals(backCmd)) break;
-        if (action.equals(nextCmd)) feed = FeedService.next(feed);
-        else if (action.equals(prevCmd)) feed = FeedService.prev(feed);
-        else {
-          int id =feed.getId(Integer.parseInt(action));
-          System.out.println("Чтобы подтвердить нажми +");
-          System.out.println("Чтобы удалить нажми -");
-          String com=InputReader.readLine("Введите команду: ","^[+-]$",3);
-          if ("+".equals(com)){
-            PostgreSQL.approve(id,tableName);
-            feed = FeedService.createFeed(tableName,true);
-          } else if ("-".equals(com)){
-            PostgreSQL.delete(id,tableName);
-            feed = FeedService.createFeed(tableName,true);
-          }
-        }
-      }
+    private void clearConsole() {
+        System.out.print("\033[H\033[2J");
+        System.out.flush();
     }
-  }
 
-  private void clearConsole() {
-    System.out.print("\033[H\033[2J");
-    System.out.flush();
-  }
+    private boolean openAnnouncement(Announcement announcement, AnnouncementTableName tableName) {
+        if (announcement == null) {
+            System.out.println("Объявление не найдено.");
+            return false;
+        }
+        final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
+        final boolean isAuthor = Integer.valueOf(currentUser.getID()).equals(announcement.getAuthorId());
+        final String backCmd = "back";
+        final String approveCmd = "approve";
+        final String rejectCmd = "reject";
+
+        boolean modified = false;
+
+        while (true) {
+            clearConsole();
+            System.out.println("=== ПРОСМОТР ===");
+            System.out.println(announcement.toDetailedString());
+
+            List<String> commands = new ArrayList<>();
+            System.out.println("Команды:");
+
+            if (isAdmin) {
+                commands.add(approveCmd);
+                commands.add(rejectCmd);
+                System.out.println(approveCmd + " - Одобрить");
+                System.out.println(rejectCmd + " - Отклонить и удалить");
+            }
+            else if (tableName == AnnouncementTableName.TASKS) {
+                addTaskCommands((Task) announcement, isAuthor, commands);
+            }
+            else if (tableName == AnnouncementTableName.ITEMS) {
+                addItemCommands((Item) announcement, isAuthor, commands);
+            }
+
+            commands.add(backCmd);
+            System.out.println(backCmd + " - Назад в ленту");
+
+            String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+            if (choice == null || choice.equals(backCmd)) {
+                return modified;
+            }
+
+            if (isAdmin) {
+                if (choice.equals(approveCmd)) {
+                    PostgreSQL.approve(announcement.getId(), tableName);
+                    System.out.println("Объявление одобрено.");
+                    return true;
+                } else if (choice.equals(rejectCmd)) {
+                    PostgreSQL.delete(announcement.getId(), tableName);
+                    System.out.println("Объявление удалено.");
+                    return true;
+                }
+            } else if (tableName == AnnouncementTableName.TASKS) {
+                if (executeTaskCommand((Task) announcement, isAuthor, choice, backCmd)) {
+                    modified = true;
+                }
+            } else if (tableName == AnnouncementTableName.ITEMS) {
+                if (executeItemCommand((Item) announcement, isAuthor, choice, backCmd)) {
+                    modified = true;
+                }
+            }
+        }
+    }
+
+    private void addTaskCommands(Task task, boolean isAuthor, List<String> commands) {
+        if (isAuthor) {
+            if (task.getStatus() == TaskStatus.AVAILABLE) {
+                commands.add("show");
+                System.out.println("show - Показать список откликнувшихся");
+            } else if (task.getStatus() == TaskStatus.IN_PROGRESS) {
+                commands.add("complete");
+                System.out.println("complete - Подтвердить выполнение задания");
+            }
+        } else {
+            if (task.getStatus() == TaskStatus.AVAILABLE) {
+                if (!dealService.hasResponded(task, currentUser)) {
+                    commands.add("take");
+                    System.out.println("take - Откликнуться");
+                } else {
+                    commands.add("cancel");
+                    System.out.println("cancel - Отменить отклик");
+                }
+            } else if (task.getStatus() == TaskStatus.IN_PROGRESS
+                    && Integer.valueOf(currentUser.getID()).equals(task.getPerformerId())) {
+                commands.add("cancel");
+                System.out.println("cancel - Отказаться от задания");
+            }
+        }
+    }
+
+    private boolean executeTaskCommand(Task task, boolean isAuthor, String choice, String backCmd) {
+        boolean modified = false;
+
+        if (isAuthor) {
+            if (choice.equals("show") && task.getStatus() == TaskStatus.AVAILABLE) {
+                List<User> candidates = dealService.getTaskCandidates(task);
+                User chosenWorker = chooseCandidateFromList(candidates, backCmd);
+                if (chosenWorker != null && dealService.selectPerformer(task, currentUser, chosenWorker)) {
+                    modified = true;
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else if (choice.equals("complete") && task.getStatus() == TaskStatus.IN_PROGRESS) {
+                if (dealService.completeTask(task, currentUser)) {
+                    modified = true;
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            }
+        } else {
+            if (choice.equals("take") && task.getStatus() == TaskStatus.AVAILABLE) {
+                dealService.takeTask(task, currentUser);
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else if (choice.equals("cancel")) {
+                if (task.getStatus() == TaskStatus.AVAILABLE) {
+                    dealService.cancelResponse(task, currentUser);
+                } else if (task.getStatus() == TaskStatus.IN_PROGRESS) {
+                    if (dealService.cancelTask(task, currentUser)) {
+                        modified = true;
+                    }
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            }
+        }
+
+        return modified;
+    }
+
+    private void addItemCommands(Item item, boolean isAuthor, List<String> commands) {
+        if (isAuthor) {
+            if (item.getStatus() == ItemStatus.AVAILABLE) {
+                commands.add("show");
+                System.out.println("show - Показать список желающих и выбрать получателя");
+            } else if (item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED) {
+                commands.add("return");
+                System.out.println("return - Подтвердить возврат вещи");
+            }
+        } else {
+            if (item.getStatus() == ItemStatus.AVAILABLE) {
+                if (!dealService.hasItemResponded(item, currentUser)) {
+                    commands.add("book");
+                    System.out.println("book - Забронировать вещь");
+                } else {
+                    commands.add("cancel");
+                    System.out.println("cancel - Отменить заявку на бронь");
+                }
+            } else if ((item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED)
+                    && Integer.valueOf(currentUser.getID()).equals(item.getTakerId())) {
+                commands.add("cancel");
+                System.out.println("cancel - Отказаться от бронирования");
+            }
+        }
+    }
+
+    private boolean executeItemCommand(Item item, boolean isAuthor, String choice, String backCmd) {
+        boolean modified = false;
+
+        if (isAuthor) {
+            if (choice.equals("show") && item.getStatus() == ItemStatus.AVAILABLE) {
+                List<User> candidates = dealService.getItemCandidates(item);
+                User chosenTaker = chooseCandidateFromList(candidates, backCmd);
+                if (chosenTaker != null && dealService.selectTaker(item, currentUser, chosenTaker)) {
+                    modified = true;
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else if (choice.equals("return") && (item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED)) {
+                if (dealService.returnItem(item, currentUser)) {
+                    modified = true;
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            }
+        } else {
+            if (choice.equals("book") && item.getStatus() == ItemStatus.AVAILABLE) {
+                dealService.bookItem(item, currentUser);
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else if (choice.equals("cancel")) {
+                if (item.getStatus() == ItemStatus.AVAILABLE) {
+                    dealService.cancelItemResponse(item, currentUser);
+                } else if (item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED) {
+                    if (dealService.cancelItemBooking(item, currentUser)) {
+                        modified = true;
+                    }
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            }
+        }
+
+        return modified;
+    }
+
+    private User chooseCandidateFromList(List<User> candidates, String backCmd) {
+        if (candidates.isEmpty()) {
+            System.out.println("Откликов пока нет.");
+            return null;
+        }
+
+        System.out.println("=== Откликнувшиеся ===");
+        List<String> candidateCommands = new ArrayList<>();
+        for (int i = 0; i < candidates.size(); i++) {
+            User candidate = candidates.get(i);
+            String num = Integer.toString(i + 1);
+            candidateCommands.add(num);
+            System.out.println(num + " - " + candidate.getName() +
+                    " (комната " + candidate.getRoomNum() +
+                    ", рейтинг " + candidate.getRating() +
+                    ", контакт: " + candidate.getContact() + ")");
+        }
+        candidateCommands.add(backCmd);
+        System.out.println(backCmd + " - Назад");
+
+        String selectedNum = InputReader.readLine("Выберите номер кандидата:", candidateCommands, MAX_CYCLES);
+        if (selectedNum == null || selectedNum.equals(backCmd)) {
+            return null;
+        }
+
+        return candidates.get(Integer.parseInt(selectedNum) - 1);
+    }
 }

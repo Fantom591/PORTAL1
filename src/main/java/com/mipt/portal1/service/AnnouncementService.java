@@ -84,7 +84,7 @@ public class AnnouncementService {
         if (category == null) return -1;
         String paymentType = InputReader.readLine("Введите тип оплаты:", DEFAULT_REGEX, MAX_CYCLES);
         if (paymentType == null) return -1;
-        String ratingStr = InputReader.readLine("Введите минимальный необходимый рейтинг (натуральное число число):", "^([1-9][0-9]+)$", MAX_CYCLES);
+        String ratingStr = InputReader.readLine("Введите минимальный необходимый рейтинг (натуральное число):", "^([1-9][0-9]+)$", MAX_CYCLES);
         if (ratingStr == null) return -1;
         int rating = Integer.parseInt(ratingStr);
         Task task = new Task(null, user.getID(), title, description, TaskStatus.WAIT, LocalDateTime.now(), category, paymentType, rating, null);

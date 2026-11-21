@@ -32,19 +32,29 @@ public class Feed {
   }
 
   public int getFirstId() {
-    return isEmpty() ? -1 : announcements.get(0).getId();
+    return isEmpty() ? -1 : announcements.getFirst().getId();
   }
 
   public int getLastId() {
-    return isEmpty() ? -1 : announcements.get(announcements.size() - 1).getId();
+    return isEmpty() ? -1 : announcements.getLast().getId();
   }
 
-  public AnnouncementTableName getTableName() {
-    return tableName;
+  public int getAnnouncementsLength() {
+      return announcements.size();
   }
+
+  public Announcement getAnnouncement(int num){
+      return isEmpty() ? null : announcements.get(num - 1);
+  }
+
   public int getId(int num){
       return announcements.get(num-1).getId();
   }
+
+  public AnnouncementTableName getTableName() {
+      return tableName;
+  }
+
   public boolean isAdmin() {
     return isAdmin;
   }
