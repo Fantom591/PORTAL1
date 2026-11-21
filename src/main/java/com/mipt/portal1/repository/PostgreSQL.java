@@ -218,14 +218,15 @@ public class PostgreSQL {
     }
 
 
-    public static int addNotification(Notification notification) {
-        return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
-                "VALUES (" +
-                notification.getUserId() + ", " +
-                "'" + notification.getTitle() + "', " +
-                "'" + notification.getMessage() + "', " +
-                notification.getStatus() + ")");
-    }
+
+  public static int addNotification(Notification notification) {
+    return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
+      "VALUES (" +
+      notification.getUserId() + ", " +
+      "'" + notification.getTitle() + "', " +
+      "'" + notification.getMessage() + "', " +
+      "'" + notification.getStatus() + "')");
+  }
 
     static final String adminCondition = " Where status='WAIT' ";
     static final String userCondition = " Where status<>'WAIT' ";
@@ -306,37 +307,39 @@ public class PostgreSQL {
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
 
 
-        switch (tableName) {
-            case ITEMS:
-                ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
-                String rentCondition = rs.getString("rent_condition");
-                String location = rs.getString("location");
-                return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, null);
-            case NEWS:
-                NewsCategory categ = NewsCategory.ENTERTAINMENT;
-                String cat = rs.getString("category");
-                switch (cat) {
-                    case "учёба":
-                        categ = NewsCategory.STUDY;
-                        break;
-                    case "игры":
-                        categ = NewsCategory.GAMES;
-                        break;
-                    case "спорт":
-                        categ = NewsCategory.SPORT;
-                        break;
-                }
-                return new News(id, authorId, title, description, createdAt, categ);
-            case TASKS:
-                TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
-                String category = rs.getString("category");
-                String paymentType = rs.getString("payment_type");
-                int rating = rs.getInt("rating");
-                return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, null);
-            default:
-                throw new IllegalArgumentException("Unknown table name: " + tableName);
+    switch (tableName) {
+      case ITEMS:
+        ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
+        String rentCondition = rs.getString("rent_condition");
+        String location = rs.getString("location");
+        Integer takerId = rs.getObject("taker_id", Integer.class);
+        return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, takerId);
+      case NEWS:
+        NewsCategory categ=NewsCategory.ENTERTAINMENT;
+        String cat=rs.getString("category");
+        switch (cat){
+          case "учёба":
+            categ=NewsCategory.STUDY;
+            break;
+          case "игры":
+            categ=NewsCategory.GAMES;
+            break;
+          case "спорт":
+            categ=NewsCategory.SPORT;
+            break;
         }
+        return new News(id, authorId, title, description, createdAt,categ);
+      case TASKS:
+        TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
+        String category = rs.getString("category");
+        String paymentType = rs.getString("payment_type");
+        int rating = rs.getInt("rating");
+        Integer performerId = rs.getObject("performer_id", Integer.class);
+        return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, performerId);
+      default:
+        throw new IllegalArgumentException("Unknown table name: " + tableName);
     }
+  }
 
     //Просмотр таблицы для дебага
     //---------------------------------------
@@ -408,10 +411,125 @@ public class PostgreSQL {
             }
             printSeparator(widths);
 
-            System.out.println("Строк: " + rows.size());
+      System.out.println("Строк: " + rows.size());
+    } catch (SQLException e) {
+      e.printStackTrace();
+    }
+  }
+
+
+
+
+    // добавить запрос на бронь пользователя на вещь
+    public static void addItemResponse(int itemId, int userId) {
+        String sql = "INSERT INTO item_responses (item_id, user_id) VALUES (" + itemId + ", " + userId + ") ON CONFLICT DO NOTHING;";
+        executeUpdate(sql);
+    }
+
+    // удалить отклик пользователя на вещь
+    public static void removeItemResponse(int itemId, int userId) {
+        String sql = "DELETE FROM item_responses WHERE item_id = " + itemId + " AND user_id = " + userId + ";";
+        executeUpdate(sql);
+    }
+
+    // удалить все отклики по вещи
+    public static void clearItemResponses(int itemId) {
+        String sql = "DELETE FROM item_responses WHERE item_id = " + itemId + ";";
+        executeUpdate(sql);
+    }
+
+    // получить ID всех откликнувшихся на вещь пользователей
+    public static List<Integer> getItemResponderIds(int itemId) {
+        List<Integer> userIds = new ArrayList<>();
+        String sql = "SELECT user_id FROM item_responses WHERE item_id = " + itemId + ";";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                userIds.add(rs.getInt("user_id"));
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
+        return userIds;
     }
-    //----------------------------------------
+
+    // обновить статус вещи
+    public static void updateItemStatus(int itemId, ItemStatus status) {
+        String sql = "UPDATE items SET status = '" + status.name() + "' WHERE id = " + itemId + ";";
+        executeUpdate(sql);
+    }
+
+    // проверить есть ли отклик на вещь от этого пользователя
+    public static boolean hasItemResponse(int itemId, int userId) {
+        String sql = "SELECT 1 FROM item_responses WHERE item_id = " + itemId + " AND user_id = " + userId + " LIMIT 1;";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+
+
+    // добавить отклик пользователя на таску
+    public static void addTaskResponse(int taskId, int userId) {
+        String sql = "INSERT INTO task_responses (task_id, user_id) VALUES (" + taskId + ", " + userId + ") ON CONFLICT DO NOTHING;";
+        executeUpdate(sql);
+    }
+
+
+    // удалить отклик конкретного пользователя
+    public static void removeTaskResponse(int taskId, int userId) {
+        String sql = "DELETE FROM task_responses WHERE task_id = " + taskId + " AND user_id = " + userId + ";";
+        executeUpdate(sql);
+    }
+
+    // удалить все отклики по таске
+    public static void clearTaskResponses(int taskId) {
+        String sql = "DELETE FROM task_responses WHERE task_id = " + taskId + ";";
+        executeUpdate(sql);
+    }
+
+    // получить ID всех откликнувшихся на задачу пользователей
+    public static List<Integer> getTaskResponderIds(int taskId) {
+        List<Integer> userIds = new ArrayList<>();
+        String sql = "SELECT user_id FROM task_responses WHERE task_id = " + taskId + ";";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                userIds.add(rs.getInt("user_id"));
+            }
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return userIds;
+
+    }
+
+    // обновить только статус таски
+    public static void updateTaskStatus(int taskId, TaskStatus status) {
+        String sql = "UPDATE tasks SET status = '" + status.name() + "' WHERE id = " + taskId + ";";
+        executeUpdate(sql);
+
+    }
+
+    // проверить, есть ли отклик от этого пользователя
+    public static boolean hasTaskResponse(int taskId, int userId) {
+        String sql = "SELECT 1 FROM task_responses WHERE task_id = " + taskId + " AND user_id = " + userId + " LIMIT 1;";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next();
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
 }
