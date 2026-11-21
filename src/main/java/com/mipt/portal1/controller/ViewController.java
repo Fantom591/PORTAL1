@@ -17,9 +17,9 @@ public class ViewController {
     private final User currentUser;
     private static final int MAX_CYCLES = 5;
 
-    public ViewController(User currentUser) {
-        this.currentUser = currentUser;
-    }
+  public ViewController(User currentUser) {
+    this.currentUser = currentUser;
+  }
 
 
     private final DealService dealService = new DealService();
@@ -39,12 +39,12 @@ public class ViewController {
                 System.out.println(taskCmd + " - Лента задач");
                 System.out.println(addCmd + " - Создать объявление");
 
-                String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
-                if (choice == null) {
-                    clearConsole();
-                    System.out.println("Завершение работы...");
-                    break;
-                }
+        String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+        if (choice == null) {
+          clearConsole();
+          System.out.println("Завершение работы...");
+          break;
+        }
 
                 switch (choice) {
                     case itemCmd:
@@ -70,12 +70,12 @@ public class ViewController {
                 System.out.println(newsCmd + " - Список заявок на одобрение новостей");
                 System.out.println(taskCmd + " - Список заявок на одобрение задач");
 
-                String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
-                if (choice == null) {
-                    clearConsole();
-                    System.out.println("Завершение работы...");
-                    break;
-                }
+        String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+        if (choice == null) {
+          clearConsole();
+          System.out.println("Завершение работы...");
+          break;
+        }
 
                 switch (choice) {
                     case itemCmd:
@@ -93,17 +93,17 @@ public class ViewController {
         }
     }
 
-    private void openItemsFeed() {
-        browseFeed(AnnouncementTableName.ITEMS, "ЛЕНТА ВЕЩЕЙ");
-    }
+  private void openItemsFeed() {
+    browseFeed(AnnouncementTableName.ITEMS, "ЛЕНТА ВЕЩЕЙ");
+  }
 
-    private void openNewsFeed() {
-        browseFeed(AnnouncementTableName.NEWS, "ЛЕНТА НОВОСТЕЙ");
-    }
+  private void openNewsFeed() {
+    browseFeed(AnnouncementTableName.NEWS, "ЛЕНТА НОВОСТЕЙ");
+  }
 
-    private void openTasksFeed() {
-        browseFeed(AnnouncementTableName.TASKS, "ЛЕНТА ЗАДАЧ");
-    }
+  private void openTasksFeed() {
+    browseFeed(AnnouncementTableName.TASKS, "ЛЕНТА ЗАДАЧ");
+  }
 
     private void browseFeed(AnnouncementTableName tableName, String feedTitle) {
         final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
