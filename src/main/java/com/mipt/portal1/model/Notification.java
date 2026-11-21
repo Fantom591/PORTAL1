@@ -6,7 +6,7 @@ import lombok.Getter;
 
 @Getter
 @AllArgsConstructor
-public class Notification {
+public class Notification implements Feedable {
     private final Integer id;
     private final  Integer userId;
     private final  String title;
@@ -19,12 +19,13 @@ public class Notification {
                 status, title);
     }
 
+    @Override
     public String toDetailedString() {
         return String.format("[%s] %s\n %s \n",
                 status, title, message);
     }
 
     public void markAsRead(){
-        this.status = "Прочитано";
+        this.status = "READ";
     }
 }
