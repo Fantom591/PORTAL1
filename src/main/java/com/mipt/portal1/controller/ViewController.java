@@ -3,10 +3,7 @@ package com.mipt.portal1.controller;
 import com.mipt.portal1.model.AnnouncementTableName;
 import com.mipt.portal1.model.Feed;
 import com.mipt.portal1.model.User;
-import com.mipt.portal1.model.announcement.Announcement;
-import com.mipt.portal1.model.announcement.Item;
-import com.mipt.portal1.model.announcement.Task;
-import com.mipt.portal1.model.announcement.TaskStatus;
+import com.mipt.portal1.model.announcement.*;
 import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.service.AnnouncementService;
 import com.mipt.portal1.service.DealService;
@@ -164,60 +161,33 @@ public class ViewController {
             System.out.println("Объявление не найдено.");
             return false;
         }
-
-        boolean modified = false;
+        final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
+        final boolean isAuthor = Integer.valueOf(currentUser.getID()).equals(announcement.getAuthorId());
         final String backCmd = "back";
         final String approveCmd = "approve";
         final String rejectCmd = "reject";
-        final String takeCmd = "take";
-        final String showPerformersCmd = "show";
-        final String cancelCmd = "cancel";
-        final String bookCmd = "book";
-        final String completeCmd = "complete";
+
+        boolean modified = false;
 
         while (true) {
             clearConsole();
             System.out.println("=== ПРОСМОТР ===");
             System.out.println(announcement.toDetailedString());
 
-            boolean isAuthor = currentUser.getID() == announcement.getAuthorId();
-            boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
-
             List<String> commands = new ArrayList<>();
             System.out.println("Команды:");
 
-            if (isAdmin){
+            if (isAdmin) {
                 commands.add(approveCmd);
                 commands.add(rejectCmd);
                 System.out.println(approveCmd + " - Одобрить");
                 System.out.println(rejectCmd + " - Отклонить и удалить");
             }
-            else if (isAuthor){
-                if (announcement instanceof Task) {
-                    Task task = (Task) announcement;
-                    if (task.getStatus() == TaskStatus.AVAILABLE) {
-                        commands.add(showPerformersCmd);
-                        System.out.println(showPerformersCmd + " - Показать список откликнувшихся и выбрать исполнителя");
-                    } else if (task.getStatus() == TaskStatus.IN_PROGRESS) {
-                        commands.add(completeCmd);
-                        System.out.println(completeCmd + " - Подтвердить выполнение задания");
-                    }
-                }
+            else if (tableName == AnnouncementTableName.TASKS) {
+                addTaskCommands((Task) announcement, isAuthor, commands);
             }
-            else if (announcement instanceof Task) {
-                Task task = (Task) announcement;
-                if (!dealService.hasResponded(task, currentUser)){
-                    commands.add(takeCmd);
-                    System.out.println(takeCmd + " - Откликнуться");
-                }
-                else {
-                    commands.add(cancelCmd);
-                    System.out.println(cancelCmd + " - Отменить отклик");
-                }
-            }
-            else if (announcement instanceof Item) {
-                commands.add(bookCmd);
-                System.out.println(bookCmd + " - Забронировать вещь");
+            else if (tableName == AnnouncementTableName.ITEMS) {
+                addItemCommands((Item) announcement, isAuthor, commands);
             }
 
             commands.add(backCmd);
@@ -228,74 +198,177 @@ public class ViewController {
                 return modified;
             }
 
-            if (isAdmin && choice.equals(approveCmd)) {
-                PostgreSQL.approve(announcement.getId(), tableName);
-                System.out.println("Объявление одобрено.");
-                modified = true;
-                return modified;
+            if (isAdmin) {
+                if (choice.equals(approveCmd)) {
+                    PostgreSQL.approve(announcement.getId(), tableName);
+                    System.out.println("Объявление одобрено.");
+                    return true;
+                } else if (choice.equals(rejectCmd)) {
+                    PostgreSQL.delete(announcement.getId(), tableName);
+                    System.out.println("Объявление удалено.");
+                    return true;
+                }
+            } else if (tableName == AnnouncementTableName.TASKS) {
+                if (executeTaskCommand((Task) announcement, isAuthor, choice, backCmd)) {
+                    modified = true;
+                }
+            } else if (tableName == AnnouncementTableName.ITEMS) {
+                if (executeItemCommand((Item) announcement, isAuthor, choice, backCmd)) {
+                    modified = true;
+                }
             }
+        }
+    }
 
-            if (isAdmin && choice.equals(rejectCmd)) {
-                PostgreSQL.delete(announcement.getId(), tableName);
-                System.out.println("Объявление удалено.");
-                modified = true;
-                return modified;
+    private void addTaskCommands(Task task, boolean isAuthor, List<String> commands) {
+        if (isAuthor) {
+            if (task.getStatus() == TaskStatus.AVAILABLE) {
+                commands.add("show");
+                System.out.println("show - Показать список откликнувшихся");
+            } else if (task.getStatus() == TaskStatus.IN_PROGRESS) {
+                commands.add("complete");
+                System.out.println("complete - Подтвердить выполнение задания");
             }
+        } else {
+            if (task.getStatus() == TaskStatus.AVAILABLE) {
+                if (!dealService.hasResponded(task, currentUser)) {
+                    commands.add("take");
+                    System.out.println("take - Откликнуться");
+                } else {
+                    commands.add("cancel");
+                    System.out.println("cancel - Отменить отклик");
+                }
+            } else if (task.getStatus() == TaskStatus.IN_PROGRESS
+                    && Integer.valueOf(currentUser.getID()).equals(task.getPerformerId())) {
+                commands.add("cancel");
+                System.out.println("cancel - Отказаться от задания");
+            }
+        }
+    }
 
-            if (isAuthor && announcement instanceof Task) {
-                Task task = (Task) announcement;
-                if (choice.equals(showPerformersCmd) && task.getStatus() == TaskStatus.AVAILABLE) {
-                    List<User> candidates = dealService.getTaskCandidates(task);
-                    if (candidates.isEmpty()) {
-                        System.out.println("Откликов пока нет.");
-                        InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
-                    } else {
-                        System.out.println("=== Откликнувшиеся ===");
-                        List<String> candidateCommands = new ArrayList<>();
-                        for (int i = 0; i < candidates.size(); i++) {
-                            User candidate = candidates.get(i);
-                            String num = Integer.toString(i + 1);
-                            candidateCommands.add(num);
-                            System.out.println(num + " - " + candidate.getName() +
-                                    " (комната " + candidate.getRoomNum() +
-                                    ", рейтинг " + candidate.getRating() +
-                                    ", контакт: " + candidate.getContact() + ")");
-                        }
-                        candidateCommands.add(backCmd);
-                        System.out.println(backCmd + " - Назад");
+    private boolean executeTaskCommand(Task task, boolean isAuthor, String choice, String backCmd) {
+        boolean modified = false;
 
-                        String selectedNum = InputReader.readLine("Выберите номер кандидата:", candidateCommands, MAX_CYCLES);
-                        if (selectedNum != null && !selectedNum.equals(backCmd)) {
-                            User chosenWorker = candidates.get(Integer.parseInt(selectedNum) - 1);
-                            if (dealService.selectPerformer(task, currentUser, chosenWorker)) {
-                                modified = true;
-                            }
-                            InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
-                        }
-                    }
-                } else if (choice.equals(completeCmd) && task.getStatus() == TaskStatus.IN_PROGRESS) {
-                    if (dealService.completeTask(task, currentUser)) {
+        if (isAuthor) {
+            if (choice.equals("show") && task.getStatus() == TaskStatus.AVAILABLE) {
+                List<User> candidates = dealService.getTaskCandidates(task);
+                User chosenWorker = chooseCandidateFromList(candidates, backCmd);
+                if (chosenWorker != null && dealService.selectPerformer(task, currentUser, chosenWorker)) {
+                    modified = true;
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else if (choice.equals("complete") && task.getStatus() == TaskStatus.IN_PROGRESS) {
+                if (dealService.completeTask(task, currentUser)) {
+                    modified = true;
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            }
+        } else {
+            if (choice.equals("take") && task.getStatus() == TaskStatus.AVAILABLE) {
+                dealService.takeTask(task, currentUser);
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else if (choice.equals("cancel")) {
+                if (task.getStatus() == TaskStatus.AVAILABLE) {
+                    dealService.cancelResponse(task, currentUser);
+                } else if (task.getStatus() == TaskStatus.IN_PROGRESS) {
+                    if (dealService.cancelTask(task, currentUser)) {
                         modified = true;
                     }
-                    InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
                 }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
             }
-            else if (announcement instanceof Task) {
-                Task task = (Task) announcement;
-                if (task.getStatus() == TaskStatus.AVAILABLE) {
-                    if (!dealService.hasResponded(task, currentUser)) {
-                        commands.add(takeCmd);
-                        System.out.println(takeCmd + " - Откликнуться");
-                    } else {
-                        commands.add(cancelCmd);
-                        System.out.println(cancelCmd + " - Отменить отклик");
+        }
+
+        return modified;
+    }
+
+    private void addItemCommands(Item item, boolean isAuthor, List<String> commands) {
+        if (isAuthor) {
+            if (item.getStatus() == ItemStatus.AVAILABLE) {
+                commands.add("show");
+                System.out.println("show - Показать список желающих и выбрать получателя");
+            } else if (item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED) {
+                commands.add("return");
+                System.out.println("return - Подтвердить возврат вещи");
+            }
+        } else {
+            if (item.getStatus() == ItemStatus.AVAILABLE) {
+                if (!dealService.hasItemResponded(item, currentUser)) {
+                    commands.add("book");
+                    System.out.println("book - Забронировать вещь");
+                } else {
+                    commands.add("cancel");
+                    System.out.println("cancel - Отменить заявку на бронь");
+                }
+            } else if ((item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED)
+                    && Integer.valueOf(currentUser.getID()).equals(item.getTakerId())) {
+                commands.add("cancel");
+                System.out.println("cancel - Отказаться от бронирования");
+            }
+        }
+    }
+
+    private boolean executeItemCommand(Item item, boolean isAuthor, String choice, String backCmd) {
+        boolean modified = false;
+
+        if (isAuthor) {
+            if (choice.equals("show") && item.getStatus() == ItemStatus.AVAILABLE) {
+                List<User> candidates = dealService.getItemCandidates(item);
+                User chosenTaker = chooseCandidateFromList(candidates, backCmd);
+                if (chosenTaker != null && dealService.selectTaker(item, currentUser, chosenTaker)) {
+                    modified = true;
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else if (choice.equals("return") && (item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED)) {
+                if (dealService.returnItem(item, currentUser)) {
+                    modified = true;
+                }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            }
+        } else {
+            if (choice.equals("book") && item.getStatus() == ItemStatus.AVAILABLE) {
+                dealService.bookItem(item, currentUser);
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            } else if (choice.equals("cancel")) {
+                if (item.getStatus() == ItemStatus.AVAILABLE) {
+                    dealService.cancelItemResponse(item, currentUser);
+                } else if (item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED) {
+                    if (dealService.cancelItemBooking(item, currentUser)) {
+                        modified = true;
                     }
                 }
+                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
             }
-//          else if (!isAuthor && announcement instanceof Item && choice.equals(bookCmd)) {
-//                dealService.bookItem((Item) announcement, currentUser);
-//                InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
-//          }
         }
+
+        return modified;
+    }
+
+    private User chooseCandidateFromList(List<User> candidates, String backCmd) {
+        if (candidates.isEmpty()) {
+            System.out.println("Откликов пока нет.");
+            return null;
+        }
+
+        System.out.println("=== Откликнувшиеся ===");
+        List<String> candidateCommands = new ArrayList<>();
+        for (int i = 0; i < candidates.size(); i++) {
+            User candidate = candidates.get(i);
+            String num = Integer.toString(i + 1);
+            candidateCommands.add(num);
+            System.out.println(num + " - " + candidate.getName() +
+                    " (комната " + candidate.getRoomNum() +
+                    ", рейтинг " + candidate.getRating() +
+                    ", контакт: " + candidate.getContact() + ")");
+        }
+        candidateCommands.add(backCmd);
+        System.out.println(backCmd + " - Назад");
+
+        String selectedNum = InputReader.readLine("Выберите номер кандидата:", candidateCommands, MAX_CYCLES);
+        if (selectedNum == null || selectedNum.equals(backCmd)) {
+            return null;
+        }
+
+        return candidates.get(Integer.parseInt(selectedNum) - 1);
     }
 }

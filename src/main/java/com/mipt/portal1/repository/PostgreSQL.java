@@ -288,7 +288,8 @@ public class PostgreSQL {
         ItemStatus itemStatus = ItemStatus.valueOf(rs.getString("status"));
         String rentCondition = rs.getString("rent_condition");
         String location = rs.getString("location");
-        return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, null);
+        Integer takerId = rs.getObject("taker_id", Integer.class);
+        return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, takerId);
       case NEWS:
         NewsCategory categ=NewsCategory.ENTERTAINMENT;
         String cat=rs.getString("category");
@@ -309,7 +310,8 @@ public class PostgreSQL {
         String category = rs.getString("category");
         String paymentType = rs.getString("payment_type");
         int rating = rs.getInt("rating");
-        return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, null);
+        Integer performerId = rs.getObject("performer_id", Integer.class);
+        return new Task(id, authorId, title, description, taskStatus, createdAt, category, paymentType, rating, performerId);
       default:
         throw new IllegalArgumentException("Unknown table name: " + tableName);
     }
@@ -390,6 +392,64 @@ public class PostgreSQL {
       e.printStackTrace();
     }
   }
+
+
+
+
+    // добавить запрос на бронь пользователя на вещь
+    public static void addItemResponse(int itemId, int userId) {
+        String sql = "INSERT INTO item_responses (item_id, user_id) VALUES (" + itemId + ", " + userId + ") ON CONFLICT DO NOTHING;";
+        executeUpdate(sql);
+    }
+
+    // удалить отклик пользователя на вещь
+    public static void removeItemResponse(int itemId, int userId) {
+        String sql = "DELETE FROM item_responses WHERE item_id = " + itemId + " AND user_id = " + userId + ";";
+        executeUpdate(sql);
+    }
+
+    // удалить все отклики по вещи
+    public static void clearItemResponses(int itemId) {
+        String sql = "DELETE FROM item_responses WHERE item_id = " + itemId + ";";
+        executeUpdate(sql);
+    }
+
+    // получить ID всех откликнувшихся на вещь пользователей
+    public static List<Integer> getItemResponderIds(int itemId) {
+        List<Integer> userIds = new ArrayList<>();
+        String sql = "SELECT user_id FROM item_responses WHERE item_id = " + itemId + ";";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                userIds.add(rs.getInt("user_id"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return userIds;
+    }
+
+    // обновить статус вещи
+    public static void updateItemStatus(int itemId, ItemStatus status) {
+        String sql = "UPDATE items SET status = '" + status.name() + "' WHERE id = " + itemId + ";";
+        executeUpdate(sql);
+    }
+
+    // проверить есть ли отклик на вещь от этого пользователя
+    public static boolean hasItemResponse(int itemId, int userId) {
+        String sql = "SELECT 1 FROM item_responses WHERE item_id = " + itemId + " AND user_id = " + userId + " LIMIT 1;";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+
 
     // добавить отклик пользователя на таску
     public static void addTaskResponse(int taskId, int userId) {

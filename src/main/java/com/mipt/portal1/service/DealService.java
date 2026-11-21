@@ -151,4 +151,148 @@ public class DealService {
         System.out.println("Задание «" + task.getTitle() + "» отмечено завершенным.");
         return true;
     }
+
+
+
+    public void bookItem(Item item, User taker) {
+        if (item.getStatus() != ItemStatus.AVAILABLE) {
+            System.out.println("Ошибка: Вещь уже забронирована или недоступна.");
+            return;
+        }
+
+        if (item.getAuthorId().equals(taker.getID())) {
+            System.out.println("Ошибка: Нельзя забронировать собственную вещь.");
+            return;
+        }
+
+        PostgreSQL.addItemResponse(item.getId(), taker.getID());
+
+        Notification notification = new Notification(
+                null,
+                item.getAuthorId(),
+                "Новый запрос на вещь: " + item.getTitle(),
+                "Пользователь " + taker.getName() + " (комната " + taker.getRoomNum() + ", контакты: " + taker.getContact() + ") хочет взять вашу вещь.",
+                "Новое"
+        );
+        PostgreSQL.addNotification(notification);
+
+        System.out.println("Вы оставили заявку на вещь: " + item.getTitle());
+    }
+
+    public boolean hasItemResponded(Item item, User user) {
+        return PostgreSQL.hasItemResponse(item.getId(), user.getID());
+    }
+
+    public boolean cancelItemResponse(Item item, User taker) {
+        PostgreSQL.removeItemResponse(item.getId(), taker.getID());
+
+        Notification notification = new Notification(
+                null,
+                item.getAuthorId(),
+                "Отзыв запроса на вещь: " + item.getTitle(),
+                "Пользователь " + taker.getName() + " отозвал свой запрос на вещь.",
+                "Новое"
+        );
+        PostgreSQL.addNotification(notification);
+
+        System.out.println("Ваш запрос на вещь отозван.");
+        return true;
+    }
+
+    public List<User> getItemCandidates(Item item) {
+        List<Integer> ids = PostgreSQL.getItemResponderIds(item.getId());
+        List<User> candidates = new ArrayList<>();
+        for (Integer id : ids) {
+            candidates.add(PostgreSQL.getUser(id));
+        }
+        return candidates;
+    }
+
+    public boolean selectTaker(Item item, User author, User taker) {
+        if (!item.getAuthorId().equals(author.getID())) {
+            System.out.println("Ошибка: Выбрать получателя может только владелец вещи.");
+            return false;
+        }
+
+        List<Integer> responderIds = PostgreSQL.getItemResponderIds(item.getId());
+        if (!responderIds.contains(taker.getID())) {
+            System.out.println("Ошибка: Этот пользователь не оставлял заявку на вещь.");
+            return false;
+        }
+
+        PostgreSQL.setItemTaker(item.getId(), taker.getID());
+        PostgreSQL.updateItemStatus(item.getId(), ItemStatus.BOOKED);
+        item.setTakerId(taker.getID());
+        item.setStatus(ItemStatus.BOOKED);
+
+        Notification notification = new Notification(
+                null,
+                taker.getID(),
+                "Вам одобрили вещь: " + item.getTitle(),
+                "Владелец " + author.getName() + " (комната " + author.getRoomNum() + ", контакты: " + author.getContact() + ") выбрал вас",
+                "Новое"
+        );
+        PostgreSQL.addNotification(notification);
+
+        System.out.println("Получатель выбран: " + taker.getName());
+        return true;
+    }
+
+    public boolean cancelItemBooking(Item item, User taker) {
+        Integer takerId = item.getTakerId();
+
+        if ((item.getStatus() != ItemStatus.BOOKED && item.getStatus() != ItemStatus.RENTED) || takerId == null || !takerId.equals(taker.getID())) {
+            System.out.println("Ошибка: Вы не являетесь текущим арендатором этой вещи.");
+            return false;
+        }
+
+        PostgreSQL.updateItemStatus(item.getId(), ItemStatus.AVAILABLE);
+        PostgreSQL.clearItemTaker(item.getId());
+        item.setTakerId(null);
+        item.setStatus(ItemStatus.AVAILABLE);
+
+        Notification notification = new Notification(
+                null,
+                item.getAuthorId(),
+                "Отказ от бронирования: " + item.getTitle(),
+                "Пользователь " + taker.getName() + " отказался от вещи. Она снова свободна.",
+                "Новое"
+        );
+        PostgreSQL.addNotification(notification);
+
+        System.out.println("Вы отказались от вещи «" + item.getTitle() + "».");
+        return true;
+    }
+
+    public boolean returnItem(Item item, User author) {
+        if (!item.getAuthorId().equals(author.getID())) {
+            System.out.println("Ошибка: Подтвердить возврат вещи может только ее владелец.");
+            return false;
+        }
+
+        if (item.getStatus() != ItemStatus.BOOKED && item.getStatus() != ItemStatus.RENTED) {
+            System.out.println("Ошибка: Вещь сейчас никем не занята.");
+            return false;
+        }
+
+        Integer takerId = item.getTakerId();
+        PostgreSQL.updateItemStatus(item.getId(), ItemStatus.AVAILABLE);
+        PostgreSQL.clearItemTaker(item.getId());
+        item.setTakerId(null);
+        item.setStatus(ItemStatus.AVAILABLE);
+
+        if (takerId != null) {
+            Notification notification = new Notification(
+                    null,
+                    takerId,
+                    "Возврат вещи подтвержден: " + item.getTitle(),
+                    "Владелец " + author.getName() + " подтвердил возврат вещи",
+                    "Новое"
+            );
+            PostgreSQL.addNotification(notification);
+        }
+
+        System.out.println("Вещь «" + item.getTitle() + "» возвращена и снова доступна.");
+        return true;
+    }
 }
