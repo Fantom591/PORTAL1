@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Getter
 public class News extends Announcement {
@@ -20,7 +21,9 @@ public class News extends Announcement {
 
     @Override
     public String toDetailedString() {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+        String formattedCreatedAt = getCreatedAt().format(formatter);
         return String.format("%s\n%s\nОпубликовано: %s\n",
-                getTitle(), getDescription(), getCreatedAt());
+                getTitle(), getDescription(), formattedCreatedAt);
     }
 }
