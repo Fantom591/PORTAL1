@@ -1,7 +1,9 @@
 package com.mipt.portal1.controller;
 
-import com.mipt.portal1.model.AnnouncementTableName;
 import com.mipt.portal1.model.Feed;
+import com.mipt.portal1.model.Feedable;
+import com.mipt.portal1.model.FeedableTables;
+import com.mipt.portal1.model.Notification;
 import com.mipt.portal1.model.User;
 import com.mipt.portal1.model.announcement.*;
 import com.mipt.portal1.repository.PostgreSQL;
@@ -31,9 +33,10 @@ public class ViewController {
         final String addCmd = "add";
         final String profCmd = "prof";
         final String idCmd = "id";
-        List<String> commands = List.of(itemCmd, newsCmd, taskCmd, addCmd, profCmd, idCmd);
+        final String notifCmd = "notif";
+        List<String> commands = List.of(itemCmd, newsCmd, taskCmd, addCmd, profCmd, idCmd, notifCmd);
         if (!PostgreSQL.isAdmin(currentUser.getID())) {
-            while (currentUser!=null) {
+            while (currentUser != null) {
                 clearConsole();
                 System.out.println("=== ГЛАВНОЕ МЕНЮ ===");
                 System.out.println(itemCmd + " - Лента вещей");
@@ -42,6 +45,7 @@ public class ViewController {
                 System.out.println(addCmd + " - Создать объявление");
                 System.out.println(profCmd + " - Профиль");
                 System.out.println(idCmd + " - Поиск по ID");
+                System.out.println(notifCmd + " - Уведомления");
 
                 String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
                 if (choice == null) {
@@ -71,10 +75,13 @@ public class ViewController {
                     case idCmd:
                         lookupProfileById();
                         break;
+                    case notifCmd:
+                        openNotificationsFeed();
+                        break;
                 }
             }
         } else {
-            while (currentUser!=null) {
+            while (currentUser != null) {
                 clearConsole();
                 System.out.println("=== МЕНЮ МОДЕРАТОРА ===");
                 System.out.println(itemCmd + " - Список заявок на аренду вещей");
@@ -110,6 +117,10 @@ public class ViewController {
                 }
             }
         }
+    }
+
+    private void openNotificationsFeed() {
+        browseFeed(FeedableTables.NOTIFICATIONS, "УВЕДОМЛЕНИЯ");
     }
 
     private void lookupProfileById() {
@@ -151,24 +162,25 @@ public class ViewController {
     }
 
     private void openItemsFeed() {
-        browseFeed(AnnouncementTableName.ITEMS, "ЛЕНТА ВЕЩЕЙ");
+        browseFeed(FeedableTables.ITEMS, "ЛЕНТА ВЕЩЕЙ");
     }
 
     private void openNewsFeed() {
-        browseFeed(AnnouncementTableName.NEWS, "ЛЕНТА НОВОСТЕЙ");
+        browseFeed(FeedableTables.NEWS, "ЛЕНТА НОВОСТЕЙ");
     }
 
     private void openTasksFeed() {
-        browseFeed(AnnouncementTableName.TASKS, "ЛЕНТА ЗАДАЧ");
+        browseFeed(FeedableTables.TASKS, "ЛЕНТА ЗАДАЧ");
     }
 
-    private void browseFeed(AnnouncementTableName tableName, String feedTitle) {
+    private void browseFeed(FeedableTables tableName, String feedTitle) {
         final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
+        final int userId = currentUser.getID();
         final String nextCmd = "next";
         final String prevCmd = "prev";
         final String backCmd = "back";
 
-        Feed feed = FeedService.createFeed(tableName, isAdmin);
+        Feed feed = FeedService.createFeed(tableName, isAdmin, userId);
         while (true) {
             clearConsole();
             System.out.println("=== " + feedTitle + " ===");
@@ -180,11 +192,11 @@ public class ViewController {
                 commands.add(Integer.toString(i));
             }
             System.out.println("\nКоманды:");
-            if (FeedService.hasNext(feed)) {
+            if (FeedService.hasNext(feed, userId)) {
                 commands.add(nextCmd);
                 System.out.println(nextCmd + " - Следующая страница (Вправо)");
             }
-            if (FeedService.hasPrev(feed)) {
+            if (FeedService.hasPrev(feed, userId)) {
                 commands.add(prevCmd);
                 System.out.println(prevCmd + " - Предыдущая страница (Влево)");
             }
@@ -197,13 +209,43 @@ public class ViewController {
 
             String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
             if (action == null || action.equals(backCmd)) break;
-            if (action.equals(nextCmd)) feed = FeedService.next(feed);
-            else if (action.equals(prevCmd)) feed = FeedService.prev(feed);
+            if (action.equals(nextCmd)) feed = FeedService.next(feed, userId);
+            else if (action.equals(prevCmd)) feed = FeedService.prev(feed, userId);
             else {
-                boolean modified = openAnnouncement(feed.getAnnouncement(Integer.parseInt(action)), tableName);
-                if (modified) {
-                    feed = FeedService.createFeed(tableName, isAdmin);
+                Feedable selectedItem = feed.getAnnouncement(Integer.parseInt(action));
+                if (selectedItem instanceof Announcement announcement) {
+                    boolean modified = openAnnouncement(announcement, tableName);
+                    if (modified) {
+                        feed = FeedService.createFeed(tableName, isAdmin, userId);
+                    }
+                } else if (selectedItem instanceof Notification notification) {
+                    openNotification(notification);
+                } else if (selectedItem == null) {
+                    System.out.println("Элемент не найден.");
                 }
+            }
+        }
+    }
+
+    private void openNotification(Notification notification) {
+        if (notification == null) {
+            System.out.println("Уведомление не найдено.");
+            return;
+        }
+
+        final String backCmd = "back";
+        notification.markAsRead();
+
+        while (true) {
+            clearConsole();
+            System.out.println("=== УВЕДОМЛЕНИЕ ===");
+            System.out.println(notification.toDetailedString());
+            System.out.println("Команды:");
+            System.out.println(backCmd + " - Назад");
+
+            String choice = InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
+            if (choice == null || choice.equals(backCmd)) {
+                return;
             }
         }
     }
@@ -213,7 +255,7 @@ public class ViewController {
         System.out.flush();
     }
 
-    private boolean openAnnouncement(Announcement announcement, AnnouncementTableName tableName) {
+    private boolean openAnnouncement(Announcement announcement, FeedableTables tableName) {
         if (announcement == null) {
             System.out.println("Объявление не найдено.");
             return false;
@@ -239,11 +281,9 @@ public class ViewController {
                 commands.add(rejectCmd);
                 System.out.println(approveCmd + " - Одобрить");
                 System.out.println(rejectCmd + " - Отклонить и удалить");
-            }
-            else if (tableName == AnnouncementTableName.TASKS) {
+            } else if (tableName == FeedableTables.TASKS) {
                 addTaskCommands((Task) announcement, isAuthor, commands);
-            }
-            else if (tableName == AnnouncementTableName.ITEMS) {
+            } else if (tableName == FeedableTables.ITEMS) {
                 addItemCommands((Item) announcement, isAuthor, commands);
             }
 
@@ -265,11 +305,11 @@ public class ViewController {
                     System.out.println("Объявление удалено.");
                     return true;
                 }
-            } else if (tableName == AnnouncementTableName.TASKS) {
+            } else if (tableName == FeedableTables.TASKS) {
                 if (executeTaskCommand((Task) announcement, isAuthor, choice, backCmd)) {
                     modified = true;
                 }
-            } else if (tableName == AnnouncementTableName.ITEMS) {
+            } else if (tableName == FeedableTables.ITEMS) {
                 if (executeItemCommand((Item) announcement, isAuthor, choice, backCmd)) {
                     modified = true;
                 }

@@ -8,7 +8,7 @@ import com.mipt.portal1.model.*;
 import com.mipt.portal1.model.announcement.*;
 
 public class PostgreSQL {
-    //  здесь нужно ввести данные своей бд
+    // здесь нужно ввести данные своей бд
     private static final String URL = "jdbc:postgresql://localhost:5432/portal";
     private static final String USER = "postgres";
     private static final String PASSWORD = "0";
@@ -17,7 +17,7 @@ public class PostgreSQL {
     }
 
     // SELECT
-    static private String executeQuery(String sql) {
+    private static String executeQuery(String sql) {
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -32,20 +32,22 @@ public class PostgreSQL {
     }
 
     public static Boolean isContainsEmail(String email) {
-        return !"".equals(executeQuery("SELECT ID FROM users WHERE email='" + email + "'"));
+        return !"".equals(executeQuery("SELECT id FROM users WHERE email='" + email + "'"));
     }
 
     public static Boolean isAdmin(int id) {
-        return "t".equals(executeQuery("SELECT is_Admin FROM users WHERE id='" + id + "'"));
+        return "t".equals(executeQuery("SELECT is_admin FROM users WHERE id=" + id));
     }
 
     public static String getEmail(int id) {
-        return executeQuery("SELECT email FROM users WHERE id='" + id + "'");
+        return executeQuery("SELECT email FROM users WHERE id=" + id);
     }
 
     public static Password getPassword(String email) {
-        return new Password(executeQuery("SELECT password_hash FROM users WHERE email='" + email + "'"),
-                executeQuery("SELECT salt FROM users WHERE email='" + email + "'"));
+        return new Password(
+                executeQuery("SELECT password_hash FROM users WHERE email='" + email + "'"),
+                executeQuery("SELECT salt FROM users WHERE email='" + email + "'")
+        );
     }
 
     public static int getID(String email) {
@@ -53,28 +55,28 @@ public class PostgreSQL {
     }
 
     public static String getName(int id) {
-        return executeQuery("SELECT name FROM users WHERE id='" + id + "'");
+        return executeQuery("SELECT name FROM users WHERE id=" + id);
     }
 
     public static String getDescription(int id) {
-        return executeQuery("SELECT description FROM users WHERE id='" + id + "'");
+        return executeQuery("SELECT description FROM users WHERE id=" + id);
     }
 
     public static int getRoomNum(int id) {
-        return Integer.valueOf(executeQuery("SELECT room_num FROM users WHERE id='" + id + "'"));
+        return Integer.valueOf(executeQuery("SELECT room_num FROM users WHERE id=" + id));
     }
 
     public static String getContact(int id) {
-        return executeQuery("SELECT contact FROM users WHERE id='" + id + "'");
+        return executeQuery("SELECT contact FROM users WHERE id=" + id);
     }
 
     public static int getRating(int id) {
-        return Integer.valueOf(executeQuery("SELECT rating FROM users WHERE id='" + id + "'"));
+        return Integer.valueOf(executeQuery("SELECT rating FROM users WHERE id=" + id));
     }
 
     public static User getUser(int id) {
         String email = getEmail(id);
-        if(email.equals("")) return null;
+        if (email.equals("")) return null;
         String name = getName(id);
         String description = getDescription(id);
         int roomNum = getRoomNum(id);
@@ -85,7 +87,7 @@ public class PostgreSQL {
 
     public static int getNewID() {
         String id = executeQuery("SELECT MAX(id) FROM users");
-        if (id == null) {
+        if (id == null || id.isEmpty()) {
             return 1;
         }
         return Integer.valueOf(id) + 1;
@@ -107,28 +109,27 @@ public class PostgreSQL {
         return -1;
     }
 
-    public static void approve(int id, AnnouncementTableName tableName) {
-        String sql = "UPDATE " + tableName.toString() + " SET status='AVAILABLE' WHERE id='" + id + "';";
+    public static void approve(int id, FeedableTables tableName) {
+        String sql = "UPDATE " + tableName.getTableName() + " SET status='AVAILABLE' WHERE id=" + id + ";";
         executeUpdate(sql);
     }
 
-    public static void deleteAnnouncement(int id, AnnouncementTableName tableName) {
-        String sql = "DELETE FROM " + tableName.toString() + " WHERE id='" + id + "';";
+    public static void deleteAnnouncement(int id, FeedableTables tableName) {
+        String sql = "DELETE FROM " + tableName.getTableName() + " WHERE id=" + id + ";";
         executeUpdate(sql);
     }
 
     public static void addUser(User user, Password password) {
-        executeUpdate("INSERT INTO users (name, email, description, room_Num, contact, password_hash, salt, rating)" +
+        executeUpdate("INSERT INTO users (name, email, description, room_num, contact, password_hash, salt, rating) " +
                 "VALUES (" +
                 "'" + user.getName() + "', " +
                 "'" + user.getEmail() + "', " +
                 "'" + user.getDescription() + "', " +
-                "'" + user.getRoomNum() + "', " +
+                user.getRoomNum() + ", " +
                 "'" + user.getContact() + "', " +
                 "'" + password.hash() + "', " +
                 "'" + password.salt() + "', " +
-                "'" + user.getRating() + "')");
-
+                user.getRating() + ")");
     }
 
     public static void deleteUser(int id) {
@@ -207,7 +208,6 @@ public class PostgreSQL {
                 task.getRating() + ")");
     }
 
-
     public static void setTaskPerformer(int taskId, int performerId) {
         String sql = "UPDATE tasks SET performer_id = " + performerId + " WHERE id = " + taskId + ";";
         executeUpdate(sql);
@@ -218,94 +218,108 @@ public class PostgreSQL {
         executeUpdate(sql);
     }
 
-
     public static int addNotification(Notification notification) {
+        String statusSql = (notification.getStatus() == null || notification.getStatus().isBlank())
+                ? "DEFAULT"
+                : "'" + notification.getStatus() + "'";
         return executeUpdate("INSERT INTO notifications (user_id, title, message, status) " +
                 "VALUES (" +
                 notification.getUserId() + ", " +
                 "'" + notification.getTitle() + "', " +
                 "'" + notification.getMessage() + "', " +
-                "'" + notification.getStatus() + "')");
+                statusSql + ")");
     }
 
-    static final String adminCondition = " Where status='WAIT' ";
-    static final String userCondition = " Where status<>'WAIT' ";
+    private static String buildFilterCondition(FeedableTables tableName, boolean isAdmin, int userId) {
+        if (tableName == FeedableTables.NOTIFICATIONS) {
+            return " WHERE user_id = " + userId + " ";
+        }
+        return isAdmin ? " WHERE status = 'WAIT' " : " WHERE status <> 'WAIT' ";
+    }
 
-    public static List<Announcement> getFirstPage(int limit, AnnouncementTableName tableName, boolean isAdmin) {
-        String sql;
-        if (isAdmin)
-            sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id ASC LIMIT " + limit;
-        else
-            sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id ASC LIMIT " + limit;
+    private static String appendCondition(String whereClause, String extraCondition) {
+        if (whereClause.isBlank()) {
+            return " WHERE " + extraCondition + " ";
+        }
+        return whereClause + " AND " + extraCondition + " ";
+    }
+
+    public static List<Feedable> getFirstPage(int limit, FeedableTables tableName, boolean isAdmin, int userId) {
+        String where = buildFilterCondition(tableName, isAdmin, userId);
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + " ORDER BY id ASC LIMIT " + limit;
         return fetchPage(sql, tableName);
     }
 
-    public static boolean hasNextPage(int rightmostId, AnnouncementTableName tableName, boolean isAdmin) {
-        String sql;
-        if (isAdmin)
-            sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id DESC LIMIT 1";
-        else
-            sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id DESC LIMIT 1";
+    public static boolean hasNextPage(int rightmostId, FeedableTables tableName, boolean isAdmin, int userId) {
+        if (rightmostId < 0) return false;
+        String where = buildFilterCondition(tableName, isAdmin, userId);
+        String sql = "SELECT id FROM " + tableName.getTableName() + where + " ORDER BY id DESC LIMIT 1";
         String res = executeQuery(sql);
+        if (res == null || res.isEmpty()) return false;
         try {
             return rightmostId != Integer.parseInt(res);
-        } catch (Exception e) {
+        } catch (NumberFormatException e) {
             return false;
         }
     }
 
-    public static boolean hasPrevPage(int leftmostId, AnnouncementTableName tableName, boolean isAdmin) {
-        String sql;
-        if (isAdmin)
-            sql = "SELECT * FROM " + tableName + adminCondition + " ORDER BY id ASC LIMIT 1";
-        else
-            sql = "SELECT * FROM " + tableName + userCondition + " ORDER BY id ASC LIMIT 1";
+    public static boolean hasPrevPage(int leftmostId, FeedableTables tableName, boolean isAdmin, int userId) {
+        if (leftmostId < 0) return false;
+        String where = buildFilterCondition(tableName, isAdmin, userId);
+        String sql = "SELECT id FROM " + tableName.getTableName() + where + " ORDER BY id ASC LIMIT 1";
         String res = executeQuery(sql);
+        if (res == null || res.isEmpty()) return false;
         try {
             return leftmostId != Integer.parseInt(res);
-        } catch (Exception e) {
+        } catch (NumberFormatException e) {
             return false;
         }
     }
 
-    public static List<Announcement> getNextPage(int rightmostId, int limit, AnnouncementTableName tableName, boolean isAdmin) {
-        String sql;
-        if (isAdmin)
-            sql = "SELECT * FROM " + tableName + adminCondition + "&& id > " + rightmostId + " ORDER BY id ASC LIMIT " + limit;
-        else
-            sql = "SELECT * FROM " + tableName + userCondition + "&& id > " + rightmostId + " ORDER BY id ASC LIMIT " + limit;
+    public static List<Feedable> getNextPage(int rightmostId, int limit, FeedableTables tableName, boolean isAdmin, int userId) {
+        String where = appendCondition(buildFilterCondition(tableName, isAdmin, userId), "id > " + rightmostId);
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + " ORDER BY id ASC LIMIT " + limit;
         return fetchPage(sql, tableName);
     }
 
-    public static List<Announcement> getPrevPage(int leftmostId, int limit, AnnouncementTableName tableName, boolean isAdmin) {
-        String sql;
-        if (isAdmin)
-            sql = "SELECT * FROM (SELECT * FROM " + tableName + adminCondition + "&& id < " + leftmostId + " ORDER BY id DESC LIMIT " + limit + ") sub" + adminCondition + "ORDER BY id ASC";
-        else
-            sql = "SELECT * FROM (SELECT * FROM " + tableName + userCondition + "&& id < " + leftmostId + " ORDER BY id DESC LIMIT " + limit + ") sub" + userCondition + "ORDER BY id ASC";
+    public static List<Feedable> getPrevPage(int leftmostId, int limit, FeedableTables tableName, boolean isAdmin, int userId) {
+        String where = appendCondition(buildFilterCondition(tableName, isAdmin, userId), "id < " + leftmostId);
+        String sql = "SELECT * FROM (SELECT * FROM " + tableName.getTableName() + where + " ORDER BY id DESC LIMIT " + limit + ") sub ORDER BY id ASC";
         return fetchPage(sql, tableName);
     }
 
-    private static List<Announcement> fetchPage(String sql, AnnouncementTableName tableName) {
-        List<Announcement> result = new ArrayList<>();
+    private static List<Feedable> fetchPage(String sql, FeedableTables tableName) {
+        List<Feedable> result = new ArrayList<>();
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
-            while (rs.next()) result.add(resSetToAnnouncement(rs, tableName));
+            while (rs.next()) {
+                result.add(resSetToFeedable(rs, tableName));
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
         return result;
     }
 
-    private static Announcement resSetToAnnouncement(ResultSet rs, AnnouncementTableName tableName) throws SQLException, IllegalArgumentException {
+    private static Feedable resSetToFeedable(ResultSet rs, FeedableTables tableName) throws SQLException, IllegalArgumentException {
         int id = rs.getInt("id");
+
+        if (tableName == FeedableTables.NOTIFICATIONS) {
+            int userId = rs.getInt("user_id");
+            String title = rs.getString("title");
+            String message = rs.getString("message");
+            String status = rs.getString("status");
+            return new Notification(id, userId, title, message, status);
+        }
+
         int authorId = rs.getInt("author_id");
         String title = rs.getString("title");
         String description = rs.getString("description");
-        LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
-
+        LocalDateTime createdAt = rs.getTimestamp("created_at") != null
+                ? rs.getTimestamp("created_at").toLocalDateTime()
+                : null;
 
         switch (tableName) {
             case ITEMS:
@@ -317,16 +331,18 @@ public class PostgreSQL {
             case NEWS:
                 NewsCategory categ = NewsCategory.ENTERTAINMENT;
                 String cat = rs.getString("category");
-                switch (cat) {
-                    case "учёба":
-                        categ = NewsCategory.STUDY;
-                        break;
-                    case "игры":
-                        categ = NewsCategory.GAMES;
-                        break;
-                    case "спорт":
-                        categ = NewsCategory.SPORT;
-                        break;
+                if (cat != null) {
+                    switch (cat) {
+                        case "учёба":
+                            categ = NewsCategory.STUDY;
+                            break;
+                        case "игры":
+                            categ = NewsCategory.GAMES;
+                            break;
+                        case "спорт":
+                            categ = NewsCategory.SPORT;
+                            break;
+                    }
                 }
                 return new News(id, authorId, title, description, createdAt, categ);
             case TASKS:
@@ -341,9 +357,9 @@ public class PostgreSQL {
         }
     }
 
-    //Просмотр таблицы для дебага
-    //---------------------------------------
-    static private void printSeparator(int[] widths) {
+    // Просмотр таблицы для дебага
+    // ---------------------------------------
+    private static void printSeparator(int[] widths) {
         StringBuilder sb = new StringBuilder("+");
         for (int w : widths) {
             sb.append("-".repeat(w + 2)).append("+");
@@ -351,7 +367,7 @@ public class PostgreSQL {
         System.out.println(sb);
     }
 
-    static private void printRow(List<String> cells, int[] widths) {
+    private static void printRow(List<String> cells, int[] widths) {
         StringBuilder sb = new StringBuilder("|");
         for (int i = 0; i < cells.size(); i++) {
             sb.append(" ").append(padRight(cells.get(i), widths[i])).append(" |");
@@ -359,12 +375,11 @@ public class PostgreSQL {
         System.out.println(sb);
     }
 
-    static private String padRight(String s, int width) {
+    private static String padRight(String s, int width) {
         return s + " ".repeat(Math.max(0, width - s.length()));
     }
 
     static void printTable(String sql) {
-
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -372,13 +387,11 @@ public class PostgreSQL {
             ResultSetMetaData meta = rs.getMetaData();
             int columnCount = meta.getColumnCount();
 
-            // 1. Имена колонок
             List<String> headers = new ArrayList<>();
             for (int i = 1; i <= columnCount; i++) {
                 headers.add(meta.getColumnName(i));
             }
 
-            // 2. Все строки в виде списка списков
             List<List<String>> rows = new ArrayList<>();
             while (rs.next()) {
                 List<String> row = new ArrayList<>();
@@ -389,7 +402,6 @@ public class PostgreSQL {
                 rows.add(row);
             }
 
-            // 3. Считаем ширину каждой колонки (максимум из заголовка и значений)
             int[] widths = new int[columnCount];
             for (int i = 0; i < columnCount; i++) {
                 widths[i] = headers.get(i).length();
@@ -400,12 +412,10 @@ public class PostgreSQL {
                 }
             }
 
-            // 4. Печатаем разделитель, заголовки, разделитель
             printSeparator(widths);
             printRow(headers, widths);
             printSeparator(widths);
 
-            // 5. Печатаем данные
             for (List<String> row : rows) {
                 printRow(row, widths);
             }
@@ -416,7 +426,6 @@ public class PostgreSQL {
             e.printStackTrace();
         }
     }
-
 
     // добавить запрос на бронь пользователя на вещь
     public static void addItemResponse(int itemId, int userId) {
@@ -471,13 +480,11 @@ public class PostgreSQL {
         return false;
     }
 
-
     // добавить отклик пользователя на таску
     public static void addTaskResponse(int taskId, int userId) {
         String sql = "INSERT INTO task_responses (task_id, user_id) VALUES (" + taskId + ", " + userId + ") ON CONFLICT DO NOTHING;";
         executeUpdate(sql);
     }
-
 
     // удалить отклик конкретного пользователя
     public static void removeTaskResponse(int taskId, int userId) {
@@ -505,14 +512,12 @@ public class PostgreSQL {
             e.printStackTrace();
         }
         return userIds;
-
     }
 
     // обновить только статус таски
     public static void updateTaskStatus(int taskId, TaskStatus status) {
         String sql = "UPDATE tasks SET status = '" + status.name() + "' WHERE id = " + taskId + ";";
         executeUpdate(sql);
-
     }
 
     // проверить, есть ли отклик от этого пользователя

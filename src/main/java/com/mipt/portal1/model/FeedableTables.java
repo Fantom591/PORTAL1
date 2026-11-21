@@ -1,13 +1,14 @@
 package com.mipt.portal1.model;
 
-public enum AnnouncementTableName {
+public enum FeedableTables {
     ITEMS("items"),
     NEWS("news"),
-    TASKS("tasks");
+    TASKS("tasks"),
+    NOTIFICATIONS("notifications");
 
     private final String tableName;
 
-    AnnouncementTableName(String tableName) {
+    FeedableTables(String tableName) {
         this.tableName = tableName;
     }
 
