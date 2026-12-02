@@ -3,6 +3,8 @@ package com.mipt.portal1.repository;
 import com.mipt.portal1.model.*;
 import com.mipt.portal1.model.announcement.*;
 import com.mipt.portal1.model.categories.*;
+import com.mipt.portal1.model.searchTools.SearchCondition;
+import com.mipt.portal1.model.searchTools.Sorting;
 
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -252,16 +254,17 @@ public class PostgreSQL {
         return whereClause + " AND " + extraCondition + " ";
     }
     
-    public static List<Feedable> getFirstPage(int limit, FeedableTables tableName, boolean isAdmin, int userId) {
+    /// ////////////////////////////////////////////////////////////////////////////////////////////////
+    public static List<Feedable> getFirstPage(int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         String where = buildFilterCondition(tableName, isAdmin, userId);
-        String sql = "SELECT * FROM " + tableName.getTableName() + where + " ORDER BY id ASC LIMIT " + limit;
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit;
         return fetchPage(sql, tableName);
     }
     
-    public static boolean hasNextPage(int rightmostId, FeedableTables tableName, boolean isAdmin, int userId) {
+    public static boolean hasNextPage(int rightmostId, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         if (rightmostId < 0) return false;
         String where = buildFilterCondition(tableName, isAdmin, userId);
-        String sql = "SELECT id FROM " + tableName.getTableName() + where + " ORDER BY id DESC LIMIT 1";
+        String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id DESC LIMIT 1";
         String res = executeQuery(sql);
         if (res == null || res.isEmpty()) return false;
         try {
@@ -271,10 +274,10 @@ public class PostgreSQL {
         }
     }
     
-    public static boolean hasPrevPage(int leftmostId, FeedableTables tableName, boolean isAdmin, int userId) {
+    public static boolean hasPrevPage(int leftmostId, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         if (leftmostId < 0) return false;
         String where = buildFilterCondition(tableName, isAdmin, userId);
-        String sql = "SELECT id FROM " + tableName.getTableName() + where + " ORDER BY id ASC LIMIT 1";
+        String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT 1";
         String res = executeQuery(sql);
         if (res == null || res.isEmpty()) return false;
         try {
@@ -284,15 +287,15 @@ public class PostgreSQL {
         }
     }
     
-    public static List<Feedable> getNextPage(int rightmostId, int limit, FeedableTables tableName, boolean isAdmin, int userId) {
+    public static List<Feedable> getNextPage(int rightmostId, int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         String where = appendCondition(buildFilterCondition(tableName, isAdmin, userId), "id > " + rightmostId);
-        String sql = "SELECT * FROM " + tableName.getTableName() + where + " ORDER BY id ASC LIMIT " + limit;
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit;
         return fetchPage(sql, tableName);
     }
     
-    public static List<Feedable> getPrevPage(int leftmostId, int limit, FeedableTables tableName, boolean isAdmin, int userId) {
+    public static List<Feedable> getPrevPage(int leftmostId, int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         String where = appendCondition(buildFilterCondition(tableName, isAdmin, userId), "id < " + leftmostId);
-        String sql = "SELECT * FROM (SELECT * FROM " + tableName.getTableName() + where + " ORDER BY id DESC LIMIT " + limit + ") sub ORDER BY id ASC";
+        String sql = "SELECT * FROM (SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id DESC LIMIT " + limit + ") sub ORDER BY id ASC";
         return fetchPage(sql, tableName);
     }
     

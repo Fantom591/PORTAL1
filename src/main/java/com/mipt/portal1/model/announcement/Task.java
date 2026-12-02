@@ -30,12 +30,12 @@ public class Task extends Announcement {
     @Override
     public String toString() {
         return String.format("[%s] %s — Оплата: %s | Необходимый рейтинг: %s",
-                category, getTitle(), paymentType.getName(), rating);
+                category.getName(), getTitle(), paymentType.getName(), rating);
     }
 
     @Override
     public String toDetailedString() {
         return String.format("[%s] %s\nСтатус: %s | Оплата: %s | Необходимый рейтинг: %s\n%s\n",
-                category, getTitle(), status, paymentType.getName(), rating, getDescription());
+                category.getName(), getTitle(), status, paymentType.getName(), rating, getDescription());
     }
 }

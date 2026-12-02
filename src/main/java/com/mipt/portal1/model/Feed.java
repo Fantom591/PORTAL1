@@ -1,6 +1,10 @@
 package com.mipt.portal1.model;
 
 import com.mipt.portal1.model.announcement.Announcement;
+import com.mipt.portal1.model.searchTools.SearchCondition;
+import com.mipt.portal1.model.searchTools.Sorting;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.List;
 
@@ -8,13 +12,21 @@ public class Feed {
   private final List<Feedable> announcements;
   private final FeedableTables tableName;
   private final boolean isAdmin;
+  @Setter
+  @Getter
+  Sorting sort=new Sorting();
+  @Setter
+  @Getter
+  SearchCondition search=new SearchCondition();
 
-  public Feed(List<Feedable> announcements, FeedableTables tableNames, boolean isAdmin) {
+  public Feed(List<Feedable> announcements, FeedableTables tableNames, boolean isAdmin,Sorting sort,SearchCondition search) {
     this.announcements = List.copyOf(announcements);
     this.tableName = tableNames;
     this.isAdmin = isAdmin;
+    this.sort=sort;
+    this.search=search;
   }
-
+  
   @Override
   public String toString() {
     if (isEmpty()) return "На странице нет объявлений";
