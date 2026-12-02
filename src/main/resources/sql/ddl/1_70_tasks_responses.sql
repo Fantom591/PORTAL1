@@ -1,4 +1,4 @@
-CREATE TABLE task_responses (
+CREATE TABLE tasks_responses (
 task_id Integer,
 user_id Integer,
 FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,

@@ -1,4 +1,3 @@
-CREATE TYPE news_category AS ENUM ('учёба', 'спорт', 'игры', 'развлечение');
 
 CREATE TABLE news (
 id SERIAL PRIMARY KEY,
@@ -8,4 +7,4 @@ title VARCHAR(128),
 description TEXT,
 status VARCHAR(32) DEFAULT 'WAIT',
 created_at TIMESTAMP DEFAULT NOW(),
-category news_category);
+category NEWS_CATEGORY);

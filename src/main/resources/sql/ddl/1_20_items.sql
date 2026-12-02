@@ -6,8 +6,9 @@ title VARCHAR(64),
 description TEXT,
 status VARCHAR(32) DEFAULT 'WAIT',
 created_at TIMESTAMP DEFAULT NOW(),
-rent_condition TEXT,
-location TEXT);
+rent_condition RENT_CONDITION,
+location TEXT,
+category ITEMS_CATEGORY);
 
 ALTER TABLE items
 ADD COLUMN taker_id INTEGER,

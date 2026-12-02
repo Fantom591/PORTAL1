@@ -1,6 +1,7 @@
 package com.mipt.portal1.model.announcement;
 
-import lombok.AllArgsConstructor;
+import com.mipt.portal1.model.categories.ItemsCategory;
+import com.mipt.portal1.model.categories.RentCondition;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -8,32 +9,33 @@ import java.time.LocalDateTime;
 
 @Getter
 public class Item extends Announcement {
-    private final String rentCondition;
+    private final RentCondition rentCondition;
     private final String location;
-
+    private final ItemsCategory category;
     @Setter
     private Integer takerId;
 
     @Setter
     private ItemStatus status;
 
-    public Item(Integer id, Integer authorId, String title, String description, ItemStatus status, LocalDateTime createdAt, String rentCondition, String location, Integer takerId) {
+    public Item(Integer id, Integer authorId, String title, String description, ItemStatus status, LocalDateTime createdAt, RentCondition rentCondition, String location, Integer takerId, ItemsCategory category) {
         super(id, authorId, title, description, createdAt);
         this.rentCondition = rentCondition;
         this.location = location;
         this.status = status;
         this.takerId = takerId;
+        this.category=category;
     }
 
     @Override
     public String toString() {
         return String.format("%s — Условия: %s (Локация: %s)",
-                this.getTitle(), rentCondition, location);
+                this.getTitle(), rentCondition.getName(), location);
     }
 
     @Override
     public String toDetailedString() {
         return String.format("%s\nСтатус: %s\nУсловия: %s | Где забрать: %s\n%s\n",
-                getTitle(), status, rentCondition, location, getDescription());
+                getTitle(), status, rentCondition.getName(), location, getDescription());
     }
 }

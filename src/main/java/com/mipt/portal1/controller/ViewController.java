@@ -39,12 +39,12 @@ public class ViewController {
             while (currentUser != null) {
                 clearConsole();
                 System.out.println("=== ГЛАВНОЕ МЕНЮ ===");
-                System.out.println(itemCmd + " - Лента вещей");
-                System.out.println(newsCmd + " - Лента новостей");
-                System.out.println(taskCmd + " - Лента задач");
-                System.out.println(addCmd + " - Создать объявление");
-                System.out.println(profCmd + " - Профиль");
-                System.out.println(idCmd + " - Поиск по ID");
+                System.out.println(itemCmd + "  - Лента вещей");
+                System.out.println(newsCmd + "  - Лента новостей");
+                System.out.println(taskCmd + "  - Лента задач");
+                System.out.println(addCmd + "   - Создать объявление");
+                System.out.println(profCmd + "  - Профиль");
+                System.out.println(idCmd + "    - Поиск по ID");
                 System.out.println(notifCmd + " - Уведомления");
 
                 String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
@@ -88,7 +88,7 @@ public class ViewController {
                 System.out.println(newsCmd + " - Список заявок на одобрение новостей");
                 System.out.println(taskCmd + " - Список заявок на одобрение задач");
                 System.out.println(profCmd + " - Профиль");
-                System.out.println(idCmd + " - Поиск по ID");
+                System.out.println(idCmd + "   - Поиск по ID");
 
                 String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
                 if (choice == null) {
@@ -176,9 +176,13 @@ public class ViewController {
     private void browseFeed(FeedableTables tableName, String feedTitle) {
         final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
         final int userId = currentUser.getID();
+        final String searchCmd = "search";
         final String nextCmd = "next";
         final String prevCmd = "prev";
         final String backCmd = "back";
+        
+        String nameSearch;
+        String categorySearch;
 
         Feed feed = FeedService.createFeed(tableName, isAdmin, userId);
         while (true) {
@@ -192,6 +196,7 @@ public class ViewController {
                 commands.add(Integer.toString(i));
             }
             System.out.println("\nКоманды:");
+            System.out.println(searchCmd + " - Ввести название");
             if (FeedService.hasNext(feed, userId)) {
                 commands.add(nextCmd);
                 System.out.println(nextCmd + " - Следующая страница (Вправо)");

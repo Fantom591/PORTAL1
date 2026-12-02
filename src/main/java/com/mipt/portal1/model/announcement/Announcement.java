@@ -1,7 +1,7 @@
 package com.mipt.portal1.model.announcement;
 
+import com.mipt.portal1.model.categories.NewsCategory;
 import com.mipt.portal1.model.Feedable;
-import com.mipt.portal1.service.FeedService;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
