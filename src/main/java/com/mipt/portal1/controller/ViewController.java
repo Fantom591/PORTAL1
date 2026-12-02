@@ -186,7 +186,7 @@ public class ViewController {
         var sort = new Sorting();
         var cond = new SearchCondition();
         
-        Feed feed = FeedService.createFeed(tableName, isAdmin, userId,sort,cond);
+        Feed feed = FeedService.createFeed(tableName, isAdmin, userId, sort, cond);
         while (true) {
             clearConsole();
             System.out.println("=== " + feedTitle + " ===");
@@ -202,7 +202,7 @@ public class ViewController {
                 commands.add(Integer.toString(i));
             }
             System.out.println("\nКоманды:");
-            if(!tableName.equals(FeedableTables.NOTIFICATIONS)) {
+            if (!tableName.equals(FeedableTables.NOTIFICATIONS)) {
                 System.out.println(searchCmd + " - Открыть поиск");
                 commands.add(searchCmd);
             }
@@ -223,16 +223,16 @@ public class ViewController {
             if (action.equals(nextCmd)) feed = FeedService.next(feed, userId);
             else if (action.equals(prevCmd)) feed = FeedService.prev(feed, userId);
             else if (action.equals(searchCmd)) {
-                var res=Searching(sort,cond,tableName.getTableName());
+                var res = Searching(sort, cond, tableName.getTableName());
                 cond = res.cond;
                 sort = res.sort;
-                feed = FeedService.createFeed(tableName, isAdmin, userId,sort,cond);
+                feed = FeedService.createFeed(tableName, isAdmin, userId, sort, cond);
             } else {
                 Feedable selectedItem = feed.getAnnouncement(Integer.parseInt(action));
                 if (selectedItem instanceof Announcement announcement) {
                     boolean modified = openAnnouncement(announcement, tableName);
                     if (modified) {
-                        feed = FeedService.createFeed(tableName, isAdmin, userId,sort,cond);
+                        feed = FeedService.createFeed(tableName, isAdmin, userId, sort, cond);
                     }
                 } else if (selectedItem instanceof Notification notification) {
                     openNotification(notification);
@@ -259,16 +259,21 @@ public class ViewController {
             if (sortCMD.equals(command)) {
                 final String timeCMD = "time";
                 final String ratingCMD = "rating";
-                final String offCMD ="off";
-                List<String> s = List.of(timeCMD, ratingCMD,offCMD);
+                final String offCMD = "off";
+                List<String> s = new ArrayList<>();
+                s.add(timeCMD);
+                s.add(offCMD);
                 
                 System.out.println(sort.getSortInfo());
                 System.out.println(timeCMD + "   - сортировать по времени");
-                System.out.println(ratingCMD + " - сортировать по рейтингу");
+                if (!name.equals("news")) {
+                    System.out.println(ratingCMD + " - сортировать по рейтингу");
+                    s.add(ratingCMD);
+                }
                 System.out.println(offCMD + "    - отменить сортировку");
                 
                 String com = InputReader.readLine("Выберите сортировку: ", s, MAX_CYCLES);
-                if (offCMD.equals(com)){
+                if (offCMD.equals(com)) {
                     sort.deleteSort("created_at");
                     sort.deleteSort("rating");
                     continue;
@@ -288,30 +293,28 @@ public class ViewController {
                     com = "created_at";
                 }
                 sort.addSort(com, type);
-            }
-            else if (searchCMD.equals(command)) {
-                System.out.println("Текущая запись: "+  cond.getName());
+            } else if (searchCMD.equals(command)) {
+                System.out.println("Текущая запись: " + cond.getName());
                 System.out.println("delete - сбросить");
                 String search = InputReader.readLine("Введите название: ", ".*", MAX_CYCLES);
                 if ("delete".equals(search))
                     cond.deleteCondition("title");
                 else
                     cond.addSearch(search);
-            }
-            else if (categoryCMD.equals(command)) {
-                if(name.equals("news")){
-                    cond=category(cond,name);
-                }else{
+            } else if (categoryCMD.equals(command)) {
+                if (name.equals("news")) {
+                    cond = category(cond, name);
+                } else {
                     System.out.println("Выберити тип: ");
-                    if(name.equals("tasks")) System.out.println("pay - тип оплаты");
-                    if(name.equals("items")) System.out.println("pay - условия аренды");
+                    if (name.equals("tasks")) System.out.println("pay - тип оплаты");
+                    if (name.equals("items")) System.out.println("pay - условия аренды");
                     System.out.println("category - категория");
-                    String com=InputReader.readLine("","(pay)|(category)",MAX_CYCLES);
-                    if (com==null) continue;
-                    if ("category".equals(com)){
-                        cond=category(cond,name);
-                    }else{
-                        cond=condition(cond,name);
+                    String com = InputReader.readLine("", "(pay)|(category)", MAX_CYCLES);
+                    if (com == null) continue;
+                    if ("category".equals(com)) {
+                        cond = category(cond, name);
+                    } else {
+                        cond = condition(cond, name);
                     }
                 }
             } else if (command == null || backCMD.equals(command)) {
@@ -319,8 +322,9 @@ public class ViewController {
             }
         }
     }
-    private SearchCondition condition(SearchCondition cond,String name){
-        System.out.println("Текущая категория: "+ cond.getTypePay());
+    
+    private SearchCondition condition(SearchCondition cond, String name) {
+        System.out.println("Текущая категория: " + cond.getTypePay());
         System.out.println("delete - удалить категорию");
         System.out.println("Ваберите категорию: ");
         List<String> type = new ArrayList<>();
@@ -334,25 +338,23 @@ public class ViewController {
         }
         type.add("delete");
         String t = InputReader.readLine("", type, MAX_CYCLES);
-        if("delete".equals(t)){
+        if ("delete".equals(t)) {
             if (name.equals("items"))
                 cond.deleteCondition("rent_condition");
-            else{
+            else {
                 cond.deleteCondition("payment_type");
             }
-        }else
-            if (name.equals("items"))
-                cond.addCondition("rent_condition",t);
-            else{
-                cond.addCondition("payment_type",t);
-            }
+        } else if (name.equals("items"))
+            cond.addCondition("rent_condition", t);
+        else {
+            cond.addCondition("payment_type", t);
+        }
         return cond;
     }
     
     
-    
-    private SearchCondition category(SearchCondition cond,String name){
-        System.out.println("Текущая категория: "+ cond.getCateg());
+    private SearchCondition category(SearchCondition cond, String name) {
+        System.out.println("Текущая категория: " + cond.getCateg());
         System.out.println("delete - удалить категорию");
         System.out.println("Ваберите категорию: ");
         List<String> cat = new ArrayList<>();
@@ -369,12 +371,13 @@ public class ViewController {
         }
         cat.add("delete");
         String categ = InputReader.readLine("", cat, MAX_CYCLES);
-        if("delete".equals(categ)){
+        if ("delete".equals(categ)) {
             cond.deleteCondition("category");
-        }else
-            cond.addCondition("category",categ);
+        } else
+            cond.addCondition("category", categ);
         return cond;
     }
+    
     private void openNotification(Notification notification) {
         if (notification == null) {
             System.out.println("Уведомление не найдено.");

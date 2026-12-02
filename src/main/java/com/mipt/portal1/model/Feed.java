@@ -12,19 +12,25 @@ public class Feed {
   private final List<Feedable> announcements;
   private final FeedableTables tableName;
   private final boolean isAdmin;
+  @Getter
+  private int lastNum;
+  @Getter
+  private int firstNum;
   @Setter
   @Getter
   Sorting sort=new Sorting();
   @Setter
   @Getter
   SearchCondition search=new SearchCondition();
-
-  public Feed(List<Feedable> announcements, FeedableTables tableNames, boolean isAdmin,Sorting sort,SearchCondition search) {
+  
+  public Feed(List<Feedable> announcements, FeedableTables tableNames, boolean isAdmin,Sorting sort,SearchCondition search,int firstNum,int lastNum) {
     this.announcements = List.copyOf(announcements);
     this.tableName = tableNames;
     this.isAdmin = isAdmin;
     this.sort=sort;
     this.search=search;
+    this.lastNum=lastNum;
+    this.firstNum=firstNum;
   }
   
   @Override

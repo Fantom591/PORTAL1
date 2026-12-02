@@ -47,7 +47,9 @@ public class AnnouncementService {
         if (rentCondition == null) return -1;
         String location = InputReader.readLine("Введите локацию (где забрать):", DEFAULT_REGEX, MAX_CYCLES);
         if (location == null) return -1;
-        Item item = new Item(null, user.getID(), title, description, ItemStatus.WAIT, LocalDateTime.now(), rentCondition, location, null, category);
+        String rating=InputReader.readLine("Введите необходимый для откликаа рейтинг: ","[0-9]*",MAX_CYCLES);
+        if(rating==null) return -1;
+        Item item = new Item(null, user.getID(), title, description, ItemStatus.WAIT, LocalDateTime.now(), rentCondition, location, null, category,Integer.parseInt(rating));
         return PostgreSQL.addAnnouncement(item);
     }
     

@@ -168,7 +168,7 @@ public class PostgreSQL {
     }
     
     public static int addItem(Item item) {
-        return executeUpdate("INSERT INTO items (author_id, title, description, status, created_at, rent_condition, location, category) " +
+        return executeUpdate("INSERT INTO items (author_id, title, description, status, created_at, rent_condition, location, rating, category) " +
             "VALUES (" +
             item.getAuthorId() + ", " +
             "'" + item.getTitle() + "', " +
@@ -177,6 +177,7 @@ public class PostgreSQL {
             "'" + item.getCreatedAt() + "', " +
             "'" + item.getRentCondition().getName() + "', " +
             "'" + item.getLocation() + "', " +
+            "'" + item.getRating() + "', " +
             "'" + item.getCategory().getName() + "')");
     }
     
@@ -254,48 +255,46 @@ public class PostgreSQL {
         return whereClause + " AND " + extraCondition + " ";
     }
     
-    /// ////////////////////////////////////////////////////////////////////////////////////////////////
+    
     public static List<Feedable> getFirstPage(int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         String where = buildFilterCondition(tableName, isAdmin, userId);
         String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit;
         return fetchPage(sql, tableName);
     }
     
-    public static boolean hasNextPage(int rightmostId, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
-        if (rightmostId < 0) return false;
+    public static boolean hasNextPage(int lastNum, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
+        if (lastNum < 0) return false;
         String where = buildFilterCondition(tableName, isAdmin, userId);
-        String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id DESC LIMIT 1";
+        String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT 1 OFFSET " + lastNum;
         String res = executeQuery(sql);
         if (res == null || res.isEmpty()) return false;
-        try {
-            return rightmostId != Integer.parseInt(res);
-        } catch (NumberFormatException e) {
-            return false;
-        }
+        return true;
     }
     
-    public static boolean hasPrevPage(int leftmostId, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
-        if (leftmostId < 0) return false;
+    /// /не используеться и больше не работает
+    public static boolean hasPrevPage(int firstNum, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
+        if (firstNum < 0) return false;
         String where = buildFilterCondition(tableName, isAdmin, userId);
         String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT 1";
         String res = executeQuery(sql);
         if (res == null || res.isEmpty()) return false;
         try {
-            return leftmostId != Integer.parseInt(res);
+            return firstNum != Integer.parseInt(res);
         } catch (NumberFormatException e) {
             return false;
         }
     }
     
-    public static List<Feedable> getNextPage(int rightmostId, int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
-        String where = appendCondition(buildFilterCondition(tableName, isAdmin, userId), "id > " + rightmostId);
-        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit;
+    public static List<Feedable> getNextPage(int lastNum, int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
+        String where = buildFilterCondition(tableName, isAdmin, userId);
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit + " OFFSET " + lastNum;
         return fetchPage(sql, tableName);
     }
     
-    public static List<Feedable> getPrevPage(int leftmostId, int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
-        String where = appendCondition(buildFilterCondition(tableName, isAdmin, userId), "id < " + leftmostId);
-        String sql = "SELECT * FROM (SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id DESC LIMIT " + limit + ") sub ORDER BY id ASC";
+    public static List<Feedable> getPrevPage(int firstNum, int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
+        String where = buildFilterCondition(tableName, isAdmin, userId);
+        firstNum--;
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit + " OFFSET " + firstNum;
         return fetchPage(sql, tableName);
     }
     
@@ -339,7 +338,8 @@ public class PostgreSQL {
                 String location = rs.getString("location");
                 Integer takerId = rs.getObject("taker_id", Integer.class);
                 ItemsCategory categoryIt = ItemsCategory.getFromDB(rs.getString("category"));
-                return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, takerId, categoryIt);
+                int rating=Integer.parseInt(rs.getString("rating"));
+                return new Item(id, authorId, title, description, itemStatus, createdAt, rentCondition, location, takerId, categoryIt,rating);
             case NEWS:
                 NewsCategory categoryN = NewsCategory.getFromDB(rs.getString("category"));
                 return new News(id, authorId, title, description, createdAt, categoryN);
@@ -347,9 +347,9 @@ public class PostgreSQL {
                 TaskStatus taskStatus = TaskStatus.valueOf(rs.getString("status"));
                 TasksCategory categoryT = TasksCategory.getFromDB(rs.getString("category"));
                 PaymentType paymentType = PaymentType.getFromDB(rs.getString("payment_type"));
-                int rating = rs.getInt("rating");
+                int rating1 = rs.getInt("rating");
                 Integer performerId = rs.getObject("performer_id", Integer.class);
-                return new Task(id, authorId, title, description, taskStatus, createdAt, categoryT, paymentType, rating, performerId);
+                return new Task(id, authorId, title, description, taskStatus, createdAt, categoryT, paymentType, rating1, performerId);
             default:
                 throw new IllegalArgumentException("Unknown table name: " + tableName);
         }
