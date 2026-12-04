@@ -427,26 +427,26 @@ public class PostgreSQL {
     
     // добавить запрос на бронь пользователя на вещь
     public static void addItemResponse(int itemId, int userId) {
-        String sql = "INSERT INTO item_responses (item_id, user_id) VALUES (" + itemId + ", " + userId + ") ON CONFLICT DO NOTHING;";
+        String sql = "INSERT INTO items_responses (item_id, user_id) VALUES (" + itemId + ", " + userId + ") ON CONFLICT DO NOTHING;";
         executeUpdate(sql);
     }
     
     // удалить отклик пользователя на вещь
     public static void removeItemResponse(int itemId, int userId) {
-        String sql = "DELETE FROM item_responses WHERE item_id = " + itemId + " AND user_id = " + userId + ";";
+        String sql = "DELETE FROM items_responses WHERE item_id = " + itemId + " AND user_id = " + userId + ";";
         executeUpdate(sql);
     }
     
     // удалить все отклики по вещи
     public static void clearItemResponses(int itemId) {
-        String sql = "DELETE FROM item_responses WHERE item_id = " + itemId + ";";
+        String sql = "DELETE FROM items_responses WHERE item_id = " + itemId + ";";
         executeUpdate(sql);
     }
     
     // получить ID всех откликнувшихся на вещь пользователей
     public static List<Integer> getItemResponderIds(int itemId) {
         List<Integer> userIds = new ArrayList<>();
-        String sql = "SELECT user_id FROM item_responses WHERE item_id = " + itemId + ";";
+        String sql = "SELECT user_id FROM items_responses WHERE item_id = " + itemId + ";";
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -467,7 +467,7 @@ public class PostgreSQL {
     
     // проверить есть ли отклик на вещь от этого пользователя
     public static boolean hasItemResponse(int itemId, int userId) {
-        String sql = "SELECT 1 FROM item_responses WHERE item_id = " + itemId + " AND user_id = " + userId + " LIMIT 1;";
+        String sql = "SELECT 1 FROM items_responses WHERE item_id = " + itemId + " AND user_id = " + userId + " LIMIT 1;";
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -480,26 +480,26 @@ public class PostgreSQL {
     
     // добавить отклик пользователя на таску
     public static void addTaskResponse(int taskId, int userId) {
-        String sql = "INSERT INTO task_responses (task_id, user_id) VALUES (" + taskId + ", " + userId + ") ON CONFLICT DO NOTHING;";
+        String sql = "INSERT INTO tasks_responses (task_id, user_id) VALUES (" + taskId + ", " + userId + ") ON CONFLICT DO NOTHING;";
         executeUpdate(sql);
     }
     
     // удалить отклик конкретного пользователя
     public static void removeTaskResponse(int taskId, int userId) {
-        String sql = "DELETE FROM task_responses WHERE task_id = " + taskId + " AND user_id = " + userId + ";";
+        String sql = "DELETE FROM tasks_responses WHERE task_id = " + taskId + " AND user_id = " + userId + ";";
         executeUpdate(sql);
     }
     
     // удалить все отклики по таске
     public static void clearTaskResponses(int taskId) {
-        String sql = "DELETE FROM task_responses WHERE task_id = " + taskId + ";";
+        String sql = "DELETE FROM tasks_responses WHERE task_id = " + taskId + ";";
         executeUpdate(sql);
     }
     
     // получить ID всех откликнувшихся на задачу пользователей
     public static List<Integer> getTaskResponderIds(int taskId) {
         List<Integer> userIds = new ArrayList<>();
-        String sql = "SELECT user_id FROM task_responses WHERE task_id = " + taskId + ";";
+        String sql = "SELECT user_id FROM tasks_responses WHERE task_id = " + taskId + ";";
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -520,7 +520,7 @@ public class PostgreSQL {
     
     // проверить, есть ли отклик от этого пользователя
     public static boolean hasTaskResponse(int taskId, int userId) {
-        String sql = "SELECT 1 FROM task_responses WHERE task_id = " + taskId + " AND user_id = " + userId + " LIMIT 1;";
+        String sql = "SELECT 1 FROM tasks_responses WHERE task_id = " + taskId + " AND user_id = " + userId + " LIMIT 1;";
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -530,4 +530,17 @@ public class PostgreSQL {
         }
         return false;
     }
-}
+
+    // объявления пользователя (включая ещё не прошедшие модерацию)
+    public static List<Feedable> getUserAnnouncements(FeedableTables tableName, int userId) {
+        return fetchPage("SELECT * FROM " + tableName.getTableName() + " WHERE author_id = " + userId + " ORDER BY id DESC;", tableName);
+    }
+    
+    // объявления, на которые пользователь откликнулся (только items/tasks)
+    public static List<Feedable> getRespondedAnnouncements(FeedableTables tableName, int userId) {
+        String fk = tableName == FeedableTables.ITEMS ? "item_id" : "task_id";
+        String sql = "SELECT * FROM " + tableName.getTableName() + " WHERE id IN (SELECT " + fk + " FROM "
+            + tableName.getTableName() + "_responses WHERE user_id = " + userId + ") ORDER BY id DESC;";
+        return fetchPage(sql, tableName);
+    }
+}

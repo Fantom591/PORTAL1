@@ -68,8 +68,7 @@ public class ViewController {
                         AnnouncementService.createAnnouncement(currentUser);
                         break;
                     case profCmd:
-                        clearConsole();
-                        currentUser = UserService.modify(currentUser);
+                        openProfile();
                         break;
                     case idCmd:
                         lookupProfileById();
@@ -115,6 +114,58 @@ public class ViewController {
                         break;
                 }
             }
+        }
+    }
+    
+    private void openProfile() {
+        final String editCmd = "edit";
+        final String myCmd = "my";
+        final String respCmd = "resp";
+        final String backCmd = "back";
+        while (currentUser != null) {
+            clearConsole();
+            System.out.println("=== ПРОФИЛЬ ===");
+            System.out.println(currentUser);
+            System.out.println(editCmd + " - Редактировать профиль");
+            System.out.println(myCmd + "   - Мои объявления");
+            System.out.println(respCmd + " - Мои отклики");
+            System.out.println(backCmd + " - Назад");
+            String choice = InputReader.readLine("Введите команду:", List.of(editCmd, myCmd, respCmd, backCmd), MAX_CYCLES);
+            if (choice == null || choice.equals(backCmd)) return;
+            if (choice.equals(editCmd)) {
+                clearConsole();
+                currentUser = UserService.modify(currentUser);
+                continue;
+            }
+            List<FeedableTables> tables = choice.equals(myCmd)
+                ? List.of(FeedableTables.ITEMS, FeedableTables.TASKS, FeedableTables.NEWS)
+                : List.of(FeedableTables.ITEMS, FeedableTables.TASKS);
+            System.out.println("Раздел: " + tables);
+            String t = InputReader.readLine("Выберите раздел:", tables.stream().map(FeedableTables::getTableName).toList(), MAX_CYCLES);
+            if (t == null) continue;
+            browseList(FeedableTables.valueOf(t.toUpperCase()), choice.equals(myCmd));
+        }
+    }
+    
+    // список своих объявлений (own=true) или объявлений с моим откликом (own=false)
+    private void browseList(FeedableTables tableName, boolean own) {
+        final String backCmd = "back";
+        while (true) {
+            List<Feedable> list = own
+                ? PostgreSQL.getUserAnnouncements(tableName, currentUser.getID())
+                : PostgreSQL.getRespondedAnnouncements(tableName, currentUser.getID());
+            Feed feed = new Feed(list, tableName, false, new Sorting(), new SearchCondition(), 1, list.size());
+            clearConsole();
+            System.out.println("=== " + (own ? "МОИ ОБЪЯВЛЕНИЯ" : "МОИ ОТКЛИКИ") + ": " + tableName + " ===");
+            System.out.println(feed);
+            List<String> commands = new ArrayList<>();
+            for (int i = 1; i <= list.size(); i++) commands.add(Integer.toString(i));
+            if (!list.isEmpty()) System.out.println("1.." + list.size() + " - Открыть");
+            commands.add(backCmd);
+            System.out.println(backCmd + " - Назад");
+            String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
+            if (action == null || action.equals(backCmd)) return;
+            openAnnouncement((Announcement) feed.getAnnouncement(Integer.parseInt(action)), tableName);
         }
     }
     
@@ -417,6 +468,7 @@ public class ViewController {
         final String backCmd = "back";
         final String approveCmd = "approve";
         final String rejectCmd = "reject";
+        final String deleteCmd = "delete";
         
         boolean modified = false;
         
@@ -438,6 +490,10 @@ public class ViewController {
             } else if (tableName == FeedableTables.ITEMS) {
                 addItemCommands((Item) announcement, isAuthor, commands);
             }
+            if (isAuthor && !isAdmin) {
+                commands.add(deleteCmd);
+                System.out.println(deleteCmd + " - Удалить объявление");
+            }
             
             commands.add(backCmd);
             System.out.println(backCmd + " - Назад в ленту");
@@ -445,6 +501,15 @@ public class ViewController {
             String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
             if (choice == null || choice.equals(backCmd)) {
                 return modified;
+            }
+            
+            if (choice.equals(deleteCmd)) {
+                String ok = InputReader.readLine("Удалить объявление? (yes/no)", "(yes)|(no)", MAX_CYCLES);
+                if ("yes".equals(ok)) {
+                    PostgreSQL.deleteAnnouncement(announcement.getId(), tableName);
+                    return true;
+                }
+                continue;
             }
             
             if (isAdmin) {
@@ -638,4 +703,4 @@ public class ViewController {
         
         return candidates.get(Integer.parseInt(selectedNum) - 1);
     }
-}
+}
