@@ -1,6 +1,5 @@
 package com.mipt.portal1.model;
 
-import com.mipt.portal1.util.ConsoleUI;
 
 import com.mipt.portal1.model.announcement.Announcement;
 import com.mipt.portal1.model.searchTools.SearchCondition;
@@ -37,11 +36,11 @@ public class Feed {
   
   @Override
   public String toString() {
-    if (isEmpty()) return ConsoleUI.GRAY + "  На странице нет объявлений" + ConsoleUI.RESET;
+    if (isEmpty()) return "На странице нет объявлений";
     StringBuilder stringBuilder = new StringBuilder();
     int i = 1;
     for (Feedable announcement : announcements) {
-      stringBuilder.append(String.format("  %s%2d%s %s│%s %s%n", ConsoleUI.YELLOW, i, ConsoleUI.RESET, ConsoleUI.GRAY, ConsoleUI.RESET, announcement));
+      stringBuilder.append(String.format("%2d - %s%n", i, announcement));
       i++;
     }
     return stringBuilder.toString();

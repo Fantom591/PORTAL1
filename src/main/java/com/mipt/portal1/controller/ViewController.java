@@ -149,7 +149,6 @@ public class ViewController {
         }
     }
     
-    // список своих объявлений (own=true) или объявлений с моим откликом (own=false)
     private void browseList(FeedableTables tableName, boolean own) {
         final String backCmd = "back";
         while (true) {
@@ -554,7 +553,6 @@ public class ViewController {
         }
     }
     
-    // если объявление закреплено за пользователем — показать его
     private void printAssignee(Announcement announcement) {
         Integer assigneeId = null;
         String label = null;

@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PostgreSQL {
-    // здесь нужно ввести данные своей бд
     private static final String URL = "jdbc:postgresql://localhost:5432/portal";
     private static final String USER = "postgres";
     private static final String PASSWORD = "0";
@@ -20,7 +19,6 @@ public class PostgreSQL {
     private PostgreSQL() {
     }
     
-    // SELECT
     private static String executeQuery(String sql) {
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement();
@@ -97,7 +95,6 @@ public class PostgreSQL {
         return Integer.valueOf(id) + 1;
     }
     
-    // Метод для INSERT/UPDATE/DELETE
     private static int executeUpdate(String sql) {
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
              Statement stmt = conn.createStatement()) {
@@ -271,7 +268,6 @@ public class PostgreSQL {
         return true;
     }
     
-    /// /не используеться и больше не работает
     public static boolean hasPrevPage(int firstNum, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         if (firstNum < 0) return false;
         String where = buildFilterCondition(tableName, isAdmin, userId);
@@ -355,8 +351,6 @@ public class PostgreSQL {
         }
     }
     
-    // Просмотр таблицы для дебага
-    // ---------------------------------------
     private static void printSeparator(int[] widths) {
         StringBuilder sb = new StringBuilder("+");
         for (int w : widths) {
@@ -425,25 +419,21 @@ public class PostgreSQL {
         }
     }
     
-    // добавить запрос на бронь пользователя на вещь
     public static void addItemResponse(int itemId, int userId) {
         String sql = "INSERT INTO items_responses (item_id, user_id) VALUES (" + itemId + ", " + userId + ") ON CONFLICT DO NOTHING;";
         executeUpdate(sql);
     }
     
-    // удалить отклик пользователя на вещь
     public static void removeItemResponse(int itemId, int userId) {
         String sql = "DELETE FROM items_responses WHERE item_id = " + itemId + " AND user_id = " + userId + ";";
         executeUpdate(sql);
     }
     
-    // удалить все отклики по вещи
     public static void clearItemResponses(int itemId) {
         String sql = "DELETE FROM items_responses WHERE item_id = " + itemId + ";";
         executeUpdate(sql);
     }
     
-    // получить ID всех откликнувшихся на вещь пользователей
     public static List<Integer> getItemResponderIds(int itemId) {
         List<Integer> userIds = new ArrayList<>();
         String sql = "SELECT user_id FROM items_responses WHERE item_id = " + itemId + ";";
@@ -459,13 +449,11 @@ public class PostgreSQL {
         return userIds;
     }
     
-    // обновить статус вещи
     public static void updateItemStatus(int itemId, ItemStatus status) {
         String sql = "UPDATE items SET status = '" + status.name() + "' WHERE id = " + itemId + ";";
         executeUpdate(sql);
     }
     
-    // проверить есть ли отклик на вещь от этого пользователя
     public static boolean hasItemResponse(int itemId, int userId) {
         String sql = "SELECT 1 FROM items_responses WHERE item_id = " + itemId + " AND user_id = " + userId + " LIMIT 1;";
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
@@ -478,25 +466,21 @@ public class PostgreSQL {
         return false;
     }
     
-    // добавить отклик пользователя на таску
     public static void addTaskResponse(int taskId, int userId) {
         String sql = "INSERT INTO tasks_responses (task_id, user_id) VALUES (" + taskId + ", " + userId + ") ON CONFLICT DO NOTHING;";
         executeUpdate(sql);
     }
     
-    // удалить отклик конкретного пользователя
     public static void removeTaskResponse(int taskId, int userId) {
         String sql = "DELETE FROM tasks_responses WHERE task_id = " + taskId + " AND user_id = " + userId + ";";
         executeUpdate(sql);
     }
     
-    // удалить все отклики по таске
     public static void clearTaskResponses(int taskId) {
         String sql = "DELETE FROM tasks_responses WHERE task_id = " + taskId + ";";
         executeUpdate(sql);
     }
     
-    // получить ID всех откликнувшихся на задачу пользователей
     public static List<Integer> getTaskResponderIds(int taskId) {
         List<Integer> userIds = new ArrayList<>();
         String sql = "SELECT user_id FROM tasks_responses WHERE task_id = " + taskId + ";";
@@ -512,13 +496,11 @@ public class PostgreSQL {
         return userIds;
     }
     
-    // обновить только статус таски
     public static void updateTaskStatus(int taskId, TaskStatus status) {
         String sql = "UPDATE tasks SET status = '" + status.name() + "' WHERE id = " + taskId + ";";
         executeUpdate(sql);
     }
     
-    // проверить, есть ли отклик от этого пользователя
     public static boolean hasTaskResponse(int taskId, int userId) {
         String sql = "SELECT 1 FROM tasks_responses WHERE task_id = " + taskId + " AND user_id = " + userId + " LIMIT 1;";
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
@@ -531,12 +513,10 @@ public class PostgreSQL {
         return false;
     }
 
-    // объявления пользователя (включая ещё не прошедшие модерацию)
     public static List<Feedable> getUserAnnouncements(FeedableTables tableName, int userId) {
         return fetchPage("SELECT * FROM " + tableName.getTableName() + " WHERE author_id = " + userId + " ORDER BY id DESC;", tableName);
     }
     
-    // объявления, на которые пользователь откликнулся (только items/tasks)
     public static List<Feedable> getRespondedAnnouncements(FeedableTables tableName, int userId) {
         String fk = tableName == FeedableTables.ITEMS ? "item_id" : "task_id";
         String sql = "SELECT * FROM " + tableName.getTableName() + " WHERE id IN (SELECT " + fk + " FROM "

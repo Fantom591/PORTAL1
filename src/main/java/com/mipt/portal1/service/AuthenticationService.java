@@ -126,7 +126,7 @@ public class AuthenticationService {
         ConsoleUI.cmd("1", "Войти в аккаунт");
         ConsoleUI.cmd("2", "Создать аккаунт");
         ConsoleUI.cmd("иное", "Завершить сессию");
-        print("\n" + ConsoleUI.CYAN + "> " + ConsoleUI.RESET);
+        print("\n> ");
         User user;
         String com = scan();
         if ("1".equals(com)) {

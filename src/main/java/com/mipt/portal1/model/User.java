@@ -20,11 +20,11 @@ public class User {
     public String toString() {
         return String.join("\n",
             ConsoleUI.row("ID", ID),
-            ConsoleUI.row("Имя", ConsoleUI.BOLD + name + ConsoleUI.RESET),
+            ConsoleUI.row("Имя", name),
             ConsoleUI.row("Email", email),
             ConsoleUI.row("Комната", roomNum),
             ConsoleUI.row("Контакт", contact),
-            ConsoleUI.row("Рейтинг", ConsoleUI.YELLOW + "* " + rating + ConsoleUI.RESET),
+            ConsoleUI.row("Рейтинг", rating),
             ConsoleUI.row("О себе", description == null || description.isBlank() ? null : description.strip())) + "\n";
     }
 }

@@ -18,13 +18,13 @@ public class InputReader {
         if (validInputRegex!=null && !validInputRegex.isEmpty())
             validInputPattern = Pattern.compile(validInputRegex);
         if(message != null && !message.isEmpty()) {
-            stringBuilder = new StringBuilder("\n" + ConsoleUI.BOLD + message + ConsoleUI.RESET);
-            stringBuilder.append(" ").append(ConsoleUI.GRAY).append("(").append(ESCAPE_COMMAND).append(" — отмена)").append(ConsoleUI.RESET);
+            stringBuilder = new StringBuilder("\n" + message);
+            stringBuilder.append(" (").append(ESCAPE_COMMAND).append(" - отмена)");
         }
         else {
-            stringBuilder = new StringBuilder("\n" + ConsoleUI.GRAY + ESCAPE_MESSAGE + ESCAPE_COMMAND + '.' + ConsoleUI.RESET);
+            stringBuilder = new StringBuilder("\n" + ESCAPE_MESSAGE + ESCAPE_COMMAND + '.');
         }
-        stringBuilder.append("\n").append(ConsoleUI.CYAN).append("> ").append(ConsoleUI.RESET);
+        stringBuilder.append("\n> ");
         for(; maxCycles>0; --maxCycles){
             System.out.print(stringBuilder.toString());
             String input = scanner.nextLine();
@@ -62,7 +62,6 @@ public class InputReader {
         }
         return stringBuilder.toString();
     }
-    //Не выводит сообщение о возможности прервать ввод, данное сообщение уже есть
     public static String readLine(String message, String validInputRegex, int maxCycles,
                                   String incorrectDataMessage){
         StringBuilder stringBuilder = null;
