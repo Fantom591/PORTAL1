@@ -1,5 +1,7 @@
 package com.mipt.portal1.service;
 
+import com.mipt.portal1.util.ConsoleUI;
+
 import com.mipt.portal1.model.User;
 import com.mipt.portal1.repository.PostgreSQL;
 import com.mipt.portal1.util.InputReader;
@@ -8,14 +10,7 @@ import java.util.List;
 public class UserService {
     private static final int MAX_ATTEMPTS = 3;
     private static final int MAX_DESCRIPTION_LINES = 10;
-    private static final String MENU_MESSAGE =
-            "Выберите поле для изменения:\n" +
-                    "name - имя\n" +
-                    "description - описание\n" +
-                    "room - номер комнаты\n" +
-                    "contact - контакт\n" +
-                    "delete - удалить аккаунт\n" +
-                    "esc - выход";
+    private static final String MENU_MESSAGE = "Выберите поле для изменения:";
 
     public static User modify(User user) {
         if (user == null) {
@@ -23,7 +18,16 @@ public class UserService {
         }
 
         while (true) {
-            System.out.println(user.toString());
+            ConsoleUI.clear();
+            ConsoleUI.header("РЕДАКТИРОВАНИЕ ПРОФИЛЯ");
+            System.out.println(user);
+            ConsoleUI.section("Команды");
+            ConsoleUI.cmd("name", "Имя");
+            ConsoleUI.cmd("description", "Описание");
+            ConsoleUI.cmd("room", "Номер комнаты");
+            ConsoleUI.cmd("contact", "Контакт");
+            ConsoleUI.cmd("delete", "Удалить аккаунт");
+            ConsoleUI.cmd("esc", "Выход");
 
             String choice = InputReader.readLine(
                     MENU_MESSAGE,

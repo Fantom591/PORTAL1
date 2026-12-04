@@ -1,5 +1,7 @@
 package com.mipt.portal1.service;
 
+import com.mipt.portal1.util.ConsoleUI;
+
 import java.util.Scanner;
 
 import com.mipt.portal1.repository.PostgreSQL;
@@ -119,10 +121,12 @@ public class AuthenticationService {
     }
 
     public static User start() {
-        println("Выбери функцию:\n" +
-            "1 - Войти в аккаунт\n" +
-            "2 - Создать Аккаунт\n" +
-            "иное - завершить сессию");
+        ConsoleUI.clear();
+        ConsoleUI.header("СТУДЕНЧЕСКИЙ ПОРТАЛ");
+        ConsoleUI.cmd("1", "Войти в аккаунт");
+        ConsoleUI.cmd("2", "Создать аккаунт");
+        ConsoleUI.cmd("иное", "Завершить сессию");
+        print("\n" + ConsoleUI.CYAN + "> " + ConsoleUI.RESET);
         User user;
         String com = scan();
         if ("1".equals(com)) {
@@ -132,8 +136,7 @@ public class AuthenticationService {
         } else
             user = null;
         if (user != null) {
-            println(("Успешный вход\n" +
-                "Здравствуйте " + user.getName()));
+            ConsoleUI.success("Успешный вход. Здравствуйте, " + user.getName() + "!");
             println(user.toString());
         } else {
             println("До свидания");

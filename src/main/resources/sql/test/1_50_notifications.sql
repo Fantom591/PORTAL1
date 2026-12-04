@@ -1,7 +1,0 @@
-CREATE TABLE notifications (
-id SERIAL PRIMARY KEY,
-user_id INTEGER,
-FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-title VARCHAR(128),
-message TEXT,
-status VARCHAR(32) DEFAULT 'WAIT');

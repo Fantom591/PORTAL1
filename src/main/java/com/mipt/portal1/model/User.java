@@ -1,5 +1,7 @@
 package com.mipt.portal1.model;
 
+import com.mipt.portal1.util.ConsoleUI;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -16,15 +18,14 @@ public class User {
 
     @Override
     public String toString() {
-        return (
-            "ID:          " + String.valueOf(ID) + "\n" +
-                "Email:       " + email + "\n" +
-                "Name:        " + name + "\n" +
-                "Description: " + description + "\n" +
-                "RoomNum:     " + String.valueOf(roomNum) + "\n" +
-                "Contact:     " + contact + "\n" +
-                "Rating:      " + String.valueOf(rating) + "\n"
-        );
+        return String.join("\n",
+            ConsoleUI.row("ID", ID),
+            ConsoleUI.row("Имя", ConsoleUI.BOLD + name + ConsoleUI.RESET),
+            ConsoleUI.row("Email", email),
+            ConsoleUI.row("Комната", roomNum),
+            ConsoleUI.row("Контакт", contact),
+            ConsoleUI.row("Рейтинг", ConsoleUI.YELLOW + "* " + rating + ConsoleUI.RESET),
+            ConsoleUI.row("О себе", description == null || description.isBlank() ? null : description.strip())) + "\n";
     }
 }
 

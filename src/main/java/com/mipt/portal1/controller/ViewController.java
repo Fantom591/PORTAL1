@@ -10,6 +10,7 @@ import com.mipt.portal1.service.AnnouncementService;
 import com.mipt.portal1.service.DealService;
 import com.mipt.portal1.service.FeedService;
 import com.mipt.portal1.service.UserService;
+import com.mipt.portal1.util.ConsoleUI;
 import com.mipt.portal1.util.InputReader;
 
 import java.util.ArrayList;
@@ -37,14 +38,14 @@ public class ViewController {
         if (!PostgreSQL.isAdmin(currentUser.getID())) {
             while (currentUser != null) {
                 clearConsole();
-                System.out.println("=== ГЛАВНОЕ МЕНЮ ===");
-                System.out.println(itemCmd + "  - Лента вещей");
-                System.out.println(newsCmd + "  - Лента новостей");
-                System.out.println(taskCmd + "  - Лента задач");
-                System.out.println(addCmd + "   - Создать объявление");
-                System.out.println(profCmd + "  - Профиль");
-                System.out.println(idCmd + "    - Поиск по ID");
-                System.out.println(notifCmd + " - Уведомления");
+                ConsoleUI.header("ГЛАВНОЕ МЕНЮ");
+                ConsoleUI.cmd(itemCmd, "Лента вещей");
+                ConsoleUI.cmd(newsCmd, "Лента новостей");
+                ConsoleUI.cmd(taskCmd, "Лента задач");
+                ConsoleUI.cmd(addCmd, "Создать объявление");
+                ConsoleUI.cmd(profCmd, "Профиль");
+                ConsoleUI.cmd(idCmd, "Поиск по ID");
+                ConsoleUI.cmd(notifCmd, "Уведомления");
                 
                 String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
                 if (choice == null) {
@@ -81,12 +82,12 @@ public class ViewController {
         } else {
             while (currentUser != null) {
                 clearConsole();
-                System.out.println("=== МЕНЮ МОДЕРАТОРА ===");
-                System.out.println(itemCmd + " - Список заявок на аренду вещей");
-                System.out.println(newsCmd + " - Список заявок на одобрение новостей");
-                System.out.println(taskCmd + " - Список заявок на одобрение задач");
-                System.out.println(profCmd + " - Профиль");
-                System.out.println(idCmd + "   - Поиск по ID");
+                ConsoleUI.header("МЕНЮ МОДЕРАТОРА");
+                ConsoleUI.cmd(itemCmd, "Список заявок на аренду вещей");
+                ConsoleUI.cmd(newsCmd, "Список заявок на одобрение новостей");
+                ConsoleUI.cmd(taskCmd, "Список заявок на одобрение задач");
+                ConsoleUI.cmd(profCmd, "Профиль");
+                ConsoleUI.cmd(idCmd, "Поиск по ID");
                 
                 String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
                 if (choice == null) {
@@ -124,12 +125,12 @@ public class ViewController {
         final String backCmd = "back";
         while (currentUser != null) {
             clearConsole();
-            System.out.println("=== ПРОФИЛЬ ===");
+            ConsoleUI.header("ПРОФИЛЬ");
             System.out.println(currentUser);
-            System.out.println(editCmd + " - Редактировать профиль");
-            System.out.println(myCmd + "   - Мои объявления");
-            System.out.println(respCmd + " - Мои отклики");
-            System.out.println(backCmd + " - Назад");
+            ConsoleUI.cmd(editCmd, "Редактировать профиль");
+            ConsoleUI.cmd(myCmd, "Мои объявления");
+            ConsoleUI.cmd(respCmd, "Мои отклики");
+            ConsoleUI.cmd(backCmd, "Назад");
             String choice = InputReader.readLine("Введите команду:", List.of(editCmd, myCmd, respCmd, backCmd), MAX_CYCLES);
             if (choice == null || choice.equals(backCmd)) return;
             if (choice.equals(editCmd)) {
@@ -140,7 +141,8 @@ public class ViewController {
             List<FeedableTables> tables = choice.equals(myCmd)
                 ? List.of(FeedableTables.ITEMS, FeedableTables.TASKS, FeedableTables.NEWS)
                 : List.of(FeedableTables.ITEMS, FeedableTables.TASKS);
-            System.out.println("Раздел: " + tables);
+            ConsoleUI.section("Раздел");
+            tables.forEach(tb -> ConsoleUI.cmd(tb.getTableName(), switch (tb) { case ITEMS -> "Вещи"; case TASKS -> "Задачи"; default -> "Новости"; }));
             String t = InputReader.readLine("Выберите раздел:", tables.stream().map(FeedableTables::getTableName).toList(), MAX_CYCLES);
             if (t == null) continue;
             browseList(FeedableTables.valueOf(t.toUpperCase()), choice.equals(myCmd));
@@ -156,13 +158,13 @@ public class ViewController {
                 : PostgreSQL.getRespondedAnnouncements(tableName, currentUser.getID());
             Feed feed = new Feed(list, tableName, false, new Sorting(), new SearchCondition(), 1, list.size());
             clearConsole();
-            System.out.println("=== " + (own ? "МОИ ОБЪЯВЛЕНИЯ" : "МОИ ОТКЛИКИ") + ": " + tableName + " ===");
+            ConsoleUI.header("" + (own ? "МОИ ОБЪЯВЛЕНИЯ" : "МОИ ОТКЛИКИ") + ": " + tableName + "");
             System.out.println(feed);
             List<String> commands = new ArrayList<>();
             for (int i = 1; i <= list.size(); i++) commands.add(Integer.toString(i));
-            if (!list.isEmpty()) System.out.println("1.." + list.size() + " - Открыть");
+            if (!list.isEmpty()) ConsoleUI.cmd("1.." + list.size(), "Открыть");
             commands.add(backCmd);
-            System.out.println(backCmd + " - Назад");
+            ConsoleUI.cmd(backCmd, "Назад");
             String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
             if (action == null || action.equals(backCmd)) return;
             openAnnouncement((Announcement) feed.getAnnouncement(Integer.parseInt(action)), tableName);
@@ -187,7 +189,7 @@ public class ViewController {
             
             User user = PostgreSQL.getUser(Integer.parseInt(idInput));
             if (user == null) {
-                System.out.println("Такого пользователя не существует");
+                ConsoleUI.error("Такого пользователя не существует");
                 InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
             } else {
                 System.out.println(user.toString());
@@ -196,14 +198,14 @@ public class ViewController {
                     List<String> commands = new ArrayList<>();
                     commands.add(deleteCmd);
                     commands.add(backCmd);
-                    System.out.println("\nКоманды:");
-                    System.out.println(deleteCmd + " - Удалить пользователя");
-                    System.out.println(backCmd + " - Продолжить поиск");
+                    ConsoleUI.section("Команды");
+                    ConsoleUI.cmd(deleteCmd, "Удалить пользователя");
+                    ConsoleUI.cmd(backCmd, "Продолжить поиск");
                     
                     String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
                     if (choice != null && choice.equals(deleteCmd)) {
                         UserService.delete(user);
-                        System.out.println("Пользователь удалён.");
+                        ConsoleUI.success("Пользователь удалён.");
                         InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
                     }
                 }
@@ -240,34 +242,34 @@ public class ViewController {
         Feed feed = FeedService.createFeed(tableName, isAdmin, userId, sort, cond);
         while (true) {
             clearConsole();
-            System.out.println("=== " + feedTitle + " ===");
+            ConsoleUI.header("" + feedTitle + "");
             System.out.println(feed.toString());
             
             List<String> commands = new ArrayList<>();
             int announcementsLength = feed.getAnnouncementsLength();
             if (announcementsLength != 0) {
                 String tmp = (announcementsLength > 1) ? "1.." + Integer.toString(announcementsLength) : "1";
-                System.out.println(tmp + " - Открыть");
+                ConsoleUI.cmd(tmp, "Открыть");
             }
             for (int i = 1; i <= announcementsLength; i++) {
                 commands.add(Integer.toString(i));
             }
-            System.out.println("\nКоманды:");
+            ConsoleUI.section("Команды");
             if (!tableName.equals(FeedableTables.NOTIFICATIONS)) {
-                System.out.println(searchCmd + " - Открыть поиск");
+                ConsoleUI.cmd(searchCmd, "Открыть поиск");
                 commands.add(searchCmd);
             }
             if (FeedService.hasNext(feed, userId)) {
                 commands.add(nextCmd);
-                System.out.println(nextCmd + " - Следующая страница (Вправо)");
+                ConsoleUI.cmd(nextCmd, "Следующая страница (Вправо)");
             }
             if (FeedService.hasPrev(feed, userId)) {
                 commands.add(prevCmd);
-                System.out.println(prevCmd + " - Предыдущая страница (Влево)");
+                ConsoleUI.cmd(prevCmd, "Предыдущая страница (Влево)");
             }
             commands.add(backCmd);
             
-            System.out.println(backCmd + " - Назад в главное меню");
+            ConsoleUI.cmd(backCmd, "Назад в главное меню");
             
             String action = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
             if (action == null || action.equals(backCmd)) break;
@@ -288,7 +290,7 @@ public class ViewController {
                 } else if (selectedItem instanceof Notification notification) {
                     openNotification(notification);
                 } else if (selectedItem == null) {
-                    System.out.println("Элемент не найден.");
+                    ConsoleUI.error("Элемент не найден.");
                 }
             }
         }
@@ -301,11 +303,11 @@ public class ViewController {
         final String backCMD = "back";
         List<String> list = List.of(sortCMD, searchCMD, categoryCMD, backCMD);
         while (true) {
-            System.out.println("=== Поиск ===");
-            System.out.println(sortCMD + "     - сортировать вывод");
-            System.out.println(searchCMD + "   - искать по названию");
-            System.out.println(categoryCMD + " - выбрать категории ");
-            System.out.println(backCMD + "     - вернуться назад ");
+            ConsoleUI.header("Поиск");
+            ConsoleUI.cmd(sortCMD, "сортировать вывод");
+            ConsoleUI.cmd(searchCMD, "искать по названию");
+            ConsoleUI.cmd(categoryCMD, "выбрать категории ");
+            ConsoleUI.cmd(backCMD, "вернуться назад ");
             String command = InputReader.readLine("", list, MAX_CYCLES);
             if (sortCMD.equals(command)) {
                 final String timeCMD = "time";
@@ -316,12 +318,12 @@ public class ViewController {
                 s.add(offCMD);
                 
                 System.out.println(sort.getSortInfo());
-                System.out.println(timeCMD + "   - сортировать по времени");
+                ConsoleUI.cmd(timeCMD, "сортировать по времени");
                 if (!name.equals("news")) {
-                    System.out.println(ratingCMD + " - сортировать по рейтингу");
+                    ConsoleUI.cmd(ratingCMD, "сортировать по рейтингу");
                     s.add(ratingCMD);
                 }
-                System.out.println(offCMD + "    - отменить сортировку");
+                ConsoleUI.cmd(offCMD, "отменить сортировку");
                 
                 String com = InputReader.readLine("Выберите сортировку: ", s, MAX_CYCLES);
                 if (offCMD.equals(com)) {
@@ -331,7 +333,7 @@ public class ViewController {
                 }
                 String type = InputReader.readLine("В алфавитном порядке? (yes/no) ", "(yes)|(no)", MAX_CYCLES);
                 if (com == null || type == null) {
-                    System.out.println("Неккоректные данные");
+                    ConsoleUI.error("Некорректные данные");
                     continue;
                 }
                 
@@ -346,7 +348,7 @@ public class ViewController {
                 sort.addSort(com, type);
             } else if (searchCMD.equals(command)) {
                 System.out.println("Текущая запись: " + cond.getName());
-                System.out.println("delete - сбросить");
+                ConsoleUI.cmd("delete", "сбросить");
                 String search = InputReader.readLine("Введите название: ", ".*", MAX_CYCLES);
                 if ("delete".equals(search))
                     cond.deleteCondition("title");
@@ -356,10 +358,10 @@ public class ViewController {
                 if (name.equals("news")) {
                     cond = category(cond, name);
                 } else {
-                    System.out.println("Выберити тип: ");
-                    if (name.equals("tasks")) System.out.println("pay - тип оплаты");
-                    if (name.equals("items")) System.out.println("pay - условия аренды");
-                    System.out.println("category - категория");
+                    System.out.println("Выберите тип: ");
+                    if (name.equals("tasks")) ConsoleUI.cmd("pay", "тип оплаты");
+                    if (name.equals("items")) ConsoleUI.cmd("pay", "условия аренды");
+                    ConsoleUI.cmd("category", "категория");
                     String com = InputReader.readLine("", "(pay)|(category)", MAX_CYCLES);
                     if (com == null) continue;
                     if ("category".equals(com)) {
@@ -376,8 +378,8 @@ public class ViewController {
     
     private SearchCondition condition(SearchCondition cond, String name) {
         System.out.println("Текущая категория: " + cond.getTypePay());
-        System.out.println("delete - удалить категорию");
-        System.out.println("Ваберите категорию: ");
+        ConsoleUI.cmd("delete", "удалить категорию");
+        System.out.println("Выберите категорию: ");
         List<String> type = new ArrayList<>();
         switch (name) {
             case "items":
@@ -406,8 +408,8 @@ public class ViewController {
     
     private SearchCondition category(SearchCondition cond, String name) {
         System.out.println("Текущая категория: " + cond.getCateg());
-        System.out.println("delete - удалить категорию");
-        System.out.println("Ваберите категорию: ");
+        ConsoleUI.cmd("delete", "удалить категорию");
+        System.out.println("Выберите категорию: ");
         List<String> cat = new ArrayList<>();
         switch (name) {
             case "items":
@@ -431,7 +433,7 @@ public class ViewController {
     
     private void openNotification(Notification notification) {
         if (notification == null) {
-            System.out.println("Уведомление не найдено.");
+            ConsoleUI.error("Уведомление не найдено.");
             return;
         }
         
@@ -439,12 +441,12 @@ public class ViewController {
         
         while (true) {
             clearConsole();
-            System.out.println("=== УВЕДОМЛЕНИЕ ===");
+            ConsoleUI.header("УВЕДОМЛЕНИЕ");
             System.out.println(notification.toDetailedString());
             notification.markAsRead();
             PostgreSQL.updateNotificationStatus(notification.getId(), "Просмотрено");
-            System.out.println("Команды:");
-            System.out.println(backCmd + " - Назад");
+            ConsoleUI.section("Команды");
+            ConsoleUI.cmd(backCmd, "Назад");
             
             String choice = InputReader.readLine("Введите команду:", List.of(backCmd), MAX_CYCLES);
             if (choice == null || choice.equals(backCmd)) {
@@ -454,13 +456,12 @@ public class ViewController {
     }
     
     private void clearConsole() {
-        System.out.print("\033[H\033[2J");
-        System.out.flush();
+        ConsoleUI.clear();
     }
     
     private boolean openAnnouncement(Announcement announcement, FeedableTables tableName) {
         if (announcement == null) {
-            System.out.println("Объявление не найдено.");
+            ConsoleUI.error("Объявление не найдено.");
             return false;
         }
         final boolean isAdmin = PostgreSQL.isAdmin(currentUser.getID());
@@ -474,17 +475,18 @@ public class ViewController {
         
         while (true) {
             clearConsole();
-            System.out.println("=== ПРОСМОТР ===");
+            ConsoleUI.header("ПРОСМОТР");
             System.out.println(announcement.toDetailedString());
+            printAssignee(announcement);
             
             List<String> commands = new ArrayList<>();
-            System.out.println("Команды:");
+            ConsoleUI.section("Команды");
             
             if (isAdmin) {
                 commands.add(approveCmd);
                 commands.add(rejectCmd);
-                System.out.println(approveCmd + " - Одобрить");
-                System.out.println(rejectCmd + " - Отклонить и удалить");
+                ConsoleUI.cmd(approveCmd, "Одобрить");
+                ConsoleUI.cmd(rejectCmd, "Отклонить и удалить");
             } else if (tableName == FeedableTables.TASKS) {
                 addTaskCommands((Task) announcement, isAuthor, commands);
             } else if (tableName == FeedableTables.ITEMS) {
@@ -492,11 +494,11 @@ public class ViewController {
             }
             if (isAuthor && !isAdmin) {
                 commands.add(deleteCmd);
-                System.out.println(deleteCmd + " - Удалить объявление");
+                ConsoleUI.cmd(deleteCmd, "Удалить объявление");
             }
             
             commands.add(backCmd);
-            System.out.println(backCmd + " - Назад в ленту");
+            ConsoleUI.cmd(backCmd, "Назад в ленту");
             
             String choice = InputReader.readLine("Введите команду:", commands, MAX_CYCLES);
             if (choice == null || choice.equals(backCmd)) {
@@ -515,7 +517,7 @@ public class ViewController {
             if (isAdmin) {
                 if (choice.equals(approveCmd)) {
                     PostgreSQL.approve(announcement.getId(), tableName);
-                    System.out.println("Объявление одобрено.");
+                    ConsoleUI.success("Объявление одобрено.");
                     Notification notification = new Notification(
                         null,
                         announcement.getAuthorId(),
@@ -528,7 +530,7 @@ public class ViewController {
                     return true;
                 } else if (choice.equals(rejectCmd)) {
                     PostgreSQL.deleteAnnouncement(announcement.getId(), tableName);
-                    System.out.println("Объявление удалено.");
+                    ConsoleUI.success("Объявление удалено.");
                     Notification notification = new Notification(
                         null,
                         announcement.getAuthorId(),
@@ -552,28 +554,46 @@ public class ViewController {
         }
     }
     
+    // если объявление закреплено за пользователем — показать его
+    private void printAssignee(Announcement announcement) {
+        Integer assigneeId = null;
+        String label = null;
+        if (announcement instanceof Task task) {
+            assigneeId = task.getPerformerId();
+            label = "Исполнитель";
+        } else if (announcement instanceof Item item) {
+            assigneeId = item.getTakerId();
+            label = "Закреплено за";
+        }
+        if (assigneeId == null) return;
+        User assignee = PostgreSQL.getUser(assigneeId);
+        if (assignee == null) return;
+        ConsoleUI.section(label);
+        System.out.println(assignee);
+    }
+    
     private void addTaskCommands(Task task, boolean isAuthor, List<String> commands) {
         if (isAuthor) {
             if (task.getStatus() == TaskStatus.AVAILABLE) {
                 commands.add("show");
-                System.out.println("show - Показать список откликнувшихся");
+                ConsoleUI.cmd("show", "Показать список откликнувшихся");
             } else if (task.getStatus() == TaskStatus.IN_PROGRESS) {
                 commands.add("complete");
-                System.out.println("complete - Подтвердить выполнение задания");
+                ConsoleUI.cmd("complete", "Подтвердить выполнение задания");
             }
         } else {
             if (task.getStatus() == TaskStatus.AVAILABLE) {
                 if (!dealService.hasResponded(task, currentUser)) {
                     commands.add("take");
-                    System.out.println("take - Откликнуться");
+                    ConsoleUI.cmd("take", "Откликнуться");
                 } else {
                     commands.add("cancel");
-                    System.out.println("cancel - Отменить отклик");
+                    ConsoleUI.cmd("cancel", "Отменить отклик");
                 }
             } else if (task.getStatus() == TaskStatus.IN_PROGRESS
                 && Integer.valueOf(currentUser.getID()).equals(task.getPerformerId())) {
                 commands.add("cancel");
-                System.out.println("cancel - Отказаться от задания");
+                ConsoleUI.cmd("cancel", "Отказаться от задания");
             }
         }
     }
@@ -618,24 +638,24 @@ public class ViewController {
         if (isAuthor) {
             if (item.getStatus() == ItemStatus.AVAILABLE) {
                 commands.add("show");
-                System.out.println("show - Показать список желающих и выбрать получателя");
+                ConsoleUI.cmd("show", "Показать список желающих и выбрать получателя");
             } else if (item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED) {
                 commands.add("return");
-                System.out.println("return - Подтвердить возврат вещи");
+                ConsoleUI.cmd("return", "Подтвердить возврат вещи");
             }
         } else {
             if (item.getStatus() == ItemStatus.AVAILABLE) {
                 if (!dealService.hasItemResponded(item, currentUser)) {
                     commands.add("book");
-                    System.out.println("book - Забронировать вещь");
+                    ConsoleUI.cmd("book", "Забронировать вещь");
                 } else {
                     commands.add("cancel");
-                    System.out.println("cancel - Отменить заявку на бронь");
+                    ConsoleUI.cmd("cancel", "Отменить заявку на бронь");
                 }
             } else if ((item.getStatus() == ItemStatus.BOOKED || item.getStatus() == ItemStatus.RENTED)
                 && Integer.valueOf(currentUser.getID()).equals(item.getTakerId())) {
                 commands.add("cancel");
-                System.out.println("cancel - Отказаться от бронирования");
+                ConsoleUI.cmd("cancel", "Отказаться от бронирования");
             }
         }
     }
@@ -678,23 +698,23 @@ public class ViewController {
     
     private User chooseCandidateFromList(List<User> candidates, String backCmd) {
         if (candidates.isEmpty()) {
-            System.out.println("Откликов пока нет.");
+            ConsoleUI.error("Откликов пока нет.");
             return null;
         }
         
-        System.out.println("=== Откликнувшиеся ===");
+        ConsoleUI.header("Откликнувшиеся");
         List<String> candidateCommands = new ArrayList<>();
         for (int i = 0; i < candidates.size(); i++) {
             User candidate = candidates.get(i);
             String num = Integer.toString(i + 1);
             candidateCommands.add(num);
-            System.out.println(num + " - " + candidate.getName() +
+            ConsoleUI.cmd(num, candidate.getName() +
                 " (комната " + candidate.getRoomNum() +
                 ", рейтинг " + candidate.getRating() +
                 ", контакт: " + candidate.getContact() + ")");
         }
         candidateCommands.add(backCmd);
-        System.out.println(backCmd + " - Назад");
+        ConsoleUI.cmd(backCmd, "Назад");
         
         String selectedNum = InputReader.readLine("Выберите номер кандидата:", candidateCommands, MAX_CYCLES);
         if (selectedNum == null || selectedNum.equals(backCmd)) {

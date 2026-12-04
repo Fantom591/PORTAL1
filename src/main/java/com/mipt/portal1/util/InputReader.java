@@ -18,20 +18,21 @@ public class InputReader {
         if (validInputRegex!=null && !validInputRegex.isEmpty())
             validInputPattern = Pattern.compile(validInputRegex);
         if(message != null && !message.isEmpty()) {
-            stringBuilder = new StringBuilder(message);
-            stringBuilder.append("\n").append(ESCAPE_MESSAGE).append(ESCAPE_COMMAND).append('.');
+            stringBuilder = new StringBuilder("\n" + ConsoleUI.BOLD + message + ConsoleUI.RESET);
+            stringBuilder.append(" ").append(ConsoleUI.GRAY).append("(").append(ESCAPE_COMMAND).append(" — отмена)").append(ConsoleUI.RESET);
         }
         else {
-            stringBuilder = new StringBuilder(ESCAPE_MESSAGE).append(ESCAPE_COMMAND).append('.');
+            stringBuilder = new StringBuilder("\n" + ConsoleUI.GRAY + ESCAPE_MESSAGE + ESCAPE_COMMAND + '.' + ConsoleUI.RESET);
         }
+        stringBuilder.append("\n").append(ConsoleUI.CYAN).append("> ").append(ConsoleUI.RESET);
         for(; maxCycles>0; --maxCycles){
-            System.out.println(stringBuilder.toString());
+            System.out.print(stringBuilder.toString());
             String input = scanner.nextLine();
             if(input.equals(ESCAPE_COMMAND))
                 return null;
             if (validInputPattern.matcher(input).matches())
                 return input;
-            System.out.println(INVALID_INPUT_MESSAGE);
+            ConsoleUI.error(INVALID_INPUT_MESSAGE);
         }
         return null;
     }
@@ -79,7 +80,7 @@ public class InputReader {
                 return null;
             if (validInputPattern.matcher(input).matches())
                 return input;
-            System.out.println(incorrectDataMessage);
+            ConsoleUI.error(incorrectDataMessage);
             System.out.println("Осталось попыток: "+(maxCycles-1));
         }
         System.out.println(END_OF_TRIES_MESSAGE);
