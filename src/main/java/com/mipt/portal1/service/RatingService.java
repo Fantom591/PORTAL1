@@ -29,10 +29,6 @@ public class RatingService {
 
 
     public boolean leaveTaskReview(Task task, User author, int mark, String comment) {
-        if (task.getStatus() != TaskStatus.COMPLETED) {
-            System.out.println("Ошибка: Отзыв можно оставить только после завершения задания.");
-            return false;
-        }
         if (!task.getAuthorId().equals(author.getID())) {
             System.out.println("Ошибка: Оставить отзыв по заданию может только его автор.");
             return false;
@@ -48,10 +44,6 @@ public class RatingService {
 
 
     public boolean leaveItemReview(Item item, User taker, int mark, String comment) {
-        if (item.getStatus() != ItemStatus.BOOKED && item.getStatus() != ItemStatus.RENTED) {
-            System.out.println("Ошибка: Отзыв можно оставить только по активной брони/аренде.");
-            return false;
-        }
         Integer takerId = item.getTakerId();
         if (takerId == null || !takerId.equals(taker.getID())) {
             System.out.println("Ошибка: Оставить отзыв может только пользователь, взявший эту вещь.");
