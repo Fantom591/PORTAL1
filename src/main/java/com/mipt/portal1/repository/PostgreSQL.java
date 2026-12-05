@@ -258,14 +258,14 @@ public class PostgreSQL {
     
     public static List<Feedable> getFirstPage(int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         String where = buildFilterCondition(tableName, isAdmin, userId);
-        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit;
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + getIdOrder(tableName) + " LIMIT " + limit;
         return fetchPage(sql, tableName);
     }
     
     public static boolean hasNextPage(int lastNum, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         if (lastNum < 0) return false;
         String where = buildFilterCondition(tableName, isAdmin, userId);
-        String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT 1 OFFSET " + lastNum;
+        String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + getIdOrder(tableName) + " LIMIT 1 OFFSET " + lastNum;
         String res = executeQuery(sql);
         if (res == null || res.isEmpty()) return false;
         return true;
@@ -274,7 +274,7 @@ public class PostgreSQL {
     public static boolean hasPrevPage(int firstNum, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         if (firstNum < 0) return false;
         String where = buildFilterCondition(tableName, isAdmin, userId);
-        String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT 1";
+        String sql = "SELECT id FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + getIdOrder(tableName) + " LIMIT 1";
         String res = executeQuery(sql);
         if (res == null || res.isEmpty()) return false;
         try {
@@ -286,14 +286,14 @@ public class PostgreSQL {
     
     public static List<Feedable> getNextPage(int lastNum, int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         String where = buildFilterCondition(tableName, isAdmin, userId);
-        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit + " OFFSET " + lastNum;
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + getIdOrder(tableName) + " LIMIT " + limit + " OFFSET " + lastNum;
         return fetchPage(sql, tableName);
     }
     
     public static List<Feedable> getPrevPage(int firstNum, int limit, FeedableTables tableName, boolean isAdmin, int userId, Sorting sort, SearchCondition cond) {
         String where = buildFilterCondition(tableName, isAdmin, userId);
         firstNum--;
-        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + " id ASC LIMIT " + limit + " OFFSET " + firstNum;
+        String sql = "SELECT * FROM " + tableName.getTableName() + where + cond.getSqlCommand() + " ORDER BY " + sort.getSqlCommand() + getIdOrder(tableName) + " LIMIT " + limit + " OFFSET " + firstNum;
         return fetchPage(sql, tableName);
     }
     
@@ -520,6 +520,13 @@ public class PostgreSQL {
         return false;
     }
 
+    private static String getIdOrder(FeedableTables tableName) {
+        if (tableName == FeedableTables.NOTIFICATIONS || tableName == FeedableTables.REVIEWS) {
+            return " id DESC";
+        }
+        return " id ASC";
+    }
+
     public static List<Feedable> getUserAnnouncements(FeedableTables tableName, int userId) {
         return fetchPage("SELECT * FROM " + tableName.getTableName() + " WHERE author_id = " + userId + " ORDER BY id DESC;", tableName);
     }
@@ -607,5 +614,16 @@ public class PostgreSQL {
         executeUpdate(sql);
     }
 
+    public static int getTotalCount(FeedableTables tableName, boolean isAdmin, int userId, SearchCondition cond) {
+        String where = buildFilterCondition(tableName, isAdmin, userId);
+        String sql = "SELECT COUNT(*) FROM " + tableName.getTableName() + where + cond.getSqlCommand();
+        String res = executeQuery(sql);
+        if (res == null || res.isEmpty()) return 0;
+        try {
+            return Integer.parseInt(res);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 
 }

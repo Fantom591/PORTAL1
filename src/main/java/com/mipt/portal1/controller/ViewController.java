@@ -268,7 +268,9 @@ public class ViewController {
         Feed feed = FeedService.createFeed(tableName, isAdmin, targetUserId, sort, cond);
         while (true) {
             clearConsole();
-            ConsoleUI.header(feedTitle);
+            int currentPage = FeedService.getCurrentPage(feed);
+            int totalPages = FeedService.getTotalPages(feed, targetUserId);
+            ConsoleUI.header(feedTitle + " (Стр. " + currentPage + "/" + totalPages + ")");
             System.out.println(feed.toString());
 
             List<String> commands = new ArrayList<>();

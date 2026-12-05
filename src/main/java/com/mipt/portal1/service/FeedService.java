@@ -32,4 +32,15 @@ public class FeedService {
         if (feed == null || feed.isEmpty()) return false;
         return feed.getFirstNum() > 1;
     }
+
+    public static int getCurrentPage(Feed feed) {
+        if (feed == null || feed.getFirstNum() < 1) return 1;
+        return (feed.getFirstNum() - 1) / PAGE_LIMIT + 1;
+    }
+
+    public static int getTotalPages(Feed feed, int userId) {
+        if (feed == null) return 1;
+        int total = PostgreSQL.getTotalCount(feed.getTableName(), feed.isAdmin(), userId, feed.getSearch());
+        return Math.max(1, (total + PAGE_LIMIT - 1) / PAGE_LIMIT);
+    }
 }
