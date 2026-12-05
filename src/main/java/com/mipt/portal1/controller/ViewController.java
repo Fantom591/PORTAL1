@@ -13,6 +13,8 @@ import com.mipt.portal1.util.InputReader;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.lang.IO.println;
+
 public class ViewController {
     private User currentUser;
     private static final int MAX_CYCLES = 5;
@@ -33,9 +35,9 @@ public class ViewController {
         final String idCmd = "id";
         final String notifCmd = "notif";
         List<String> commands = List.of(itemCmd, newsCmd, taskCmd, addCmd, profCmd, idCmd, notifCmd);
+        
         if (!PostgreSQL.isAdmin(currentUser.getID())) {
             while (currentUser != null) {
-                clearConsole();
                 ConsoleUI.header("ГЛАВНОЕ МЕНЮ");
                 ConsoleUI.cmd(itemCmd, "Лента вещей");
                 ConsoleUI.cmd(newsCmd, "Лента новостей");
@@ -76,10 +78,10 @@ public class ViewController {
                         openNotificationsFeed();
                         break;
                 }
+                clearConsole();
             }
         } else {
             while (currentUser != null) {
-                clearConsole();
                 ConsoleUI.header("МЕНЮ МОДЕРАТОРА");
                 ConsoleUI.cmd(itemCmd, "Список заявок на аренду вещей");
                 ConsoleUI.cmd(newsCmd, "Список заявок на одобрение новостей");
@@ -112,6 +114,7 @@ public class ViewController {
                         lookupProfileById();
                         break;
                 }
+                clearConsole();
             }
         }
     }

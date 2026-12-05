@@ -136,6 +136,7 @@ public class AuthenticationService {
         } else
             user = null;
         if (user != null) {
+            for(int i=0;i<50;i++) System.out.println();
             ConsoleUI.success("Успешный вход. Здравствуйте, " + user.getName() + "!");
             println(user.toString());
         } else {
