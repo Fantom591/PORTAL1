@@ -36,7 +36,7 @@ public class Feed {
   
   @Override
   public String toString() {
-    if (isEmpty()) return "На странице нет объявлений";
+    if (isEmpty()) return "На странице пусто";
     StringBuilder stringBuilder = new StringBuilder();
     int i = 1;
     for (Feedable announcement : announcements) {

@@ -26,6 +26,6 @@ public class Notification implements Feedable {
     }
 
     public void markAsRead(){
-        this.status = "Просмотрено";
+        this.status = "READ";
     }
 }

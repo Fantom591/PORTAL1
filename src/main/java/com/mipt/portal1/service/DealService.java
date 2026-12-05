@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DealService {
+    private final RatingService ratingService = new RatingService();
 
     public void takeTask(Task task, User worker) {
         if (task.getStatus() != TaskStatus.AVAILABLE) {
@@ -107,6 +108,8 @@ public class DealService {
 
         PostgreSQL.updateTaskStatus(task.getId(), TaskStatus.AVAILABLE);
         PostgreSQL.clearTaskPerformer(task.getId());
+
+        ratingService.fineForDealCancel(worker, task.getTitle());
 
         Notification notification = new Notification(
                 null,
@@ -250,6 +253,8 @@ public class DealService {
         PostgreSQL.clearItemTaker(item.getId());
         item.setTakerId(null);
         item.setStatus(ItemStatus.AVAILABLE);
+
+        ratingService.fineForDealCancel(taker, item.getTitle());
 
         Notification notification = new Notification(
                 null,

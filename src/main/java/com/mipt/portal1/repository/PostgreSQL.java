@@ -242,6 +242,9 @@ public class PostgreSQL {
         if (tableName == FeedableTables.NOTIFICATIONS) {
             return " WHERE user_id = " + userId + " ";
         }
+        if (tableName == FeedableTables.REVIEWS) {
+            return " WHERE to_user_id = " + userId + " ";
+        }
         return isAdmin ? " WHERE status = 'WAIT' " : " WHERE status <> 'WAIT' ";
     }
     
@@ -311,13 +314,17 @@ public class PostgreSQL {
     
     private static Feedable resSetToFeedable(ResultSet rs, FeedableTables tableName) throws SQLException, IllegalArgumentException {
         int id = rs.getInt("id");
-        
+
         if (tableName == FeedableTables.NOTIFICATIONS) {
             int userId = rs.getInt("user_id");
             String title = rs.getString("title");
             String message = rs.getString("message");
             String status = rs.getString("status");
             return new Notification(id, userId, title, message, status);
+        }
+
+        if (tableName == FeedableTables.REVIEWS) {
+            return resSetToReview(rs);
         }
         
         int authorId = rs.getInt("author_id");
@@ -523,4 +530,82 @@ public class PostgreSQL {
             + tableName.getTableName() + "_responses WHERE user_id = " + userId + ") ORDER BY id DESC;";
         return fetchPage(sql, tableName);
     }
-}
+
+    public static int addReview(Review review) {
+        String commentSql = (review.getComment() == null || review.getComment().isBlank())
+                ? "NULL"
+                : "'" + review.getComment() + "'";
+        String createdAtSql = (review.getCreatedAt() == null)
+                ? "DEFAULT"
+                : "'" + review.getCreatedAt() + "'";
+
+        return executeUpdate("INSERT INTO reviews (from_user_id, to_user_id, category, announcement_id, mark, rating_delta, comment, created_at) " +
+                "VALUES (" +
+                review.getFromUserId() + ", " +
+                review.getToUserId() + ", " +
+                "'" + review.getCategory().name() + "', " +
+                review.getAnnouncementId() + ", " +
+                review.getMark() + ", " +
+                review.getRatingDelta() + ", " +
+                commentSql + ", " +
+                createdAtSql + ")");
+    }
+
+    public static boolean hasReview(int fromUserId, ReviewCategory category, int announcementId) {
+        String sql = "SELECT 1 FROM reviews WHERE from_user_id = " + fromUserId +
+                " AND category = '" + category.name() + "'" +
+                " AND announcement_id = " + announcementId + " LIMIT 1;";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    private static List<Review> fetchReviews(String sql) {
+        List<Review> result = new ArrayList<>();
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            while (rs.next()) {
+                result.add(resSetToReview(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return result;
+    }
+
+    private static Review resSetToReview(ResultSet rs) throws SQLException {
+        int id = rs.getInt("id");
+        int fromUserId = rs.getInt("from_user_id");
+        int toUserId = rs.getInt("to_user_id");
+        ReviewCategory category = ReviewCategory.valueOf(rs.getString("category"));
+        int announcementId = rs.getInt("announcement_id");
+        int mark = rs.getInt("mark");
+        int ratingDelta = rs.getInt("rating_delta");
+        String comment = rs.getString("comment");
+        LocalDateTime createdAt = rs.getTimestamp("created_at").toLocalDateTime();
+
+        return new Review(id, fromUserId, toUserId, category, announcementId, mark, ratingDelta, comment, createdAt);
+    }
+
+    public static List<Review> getReviewsForUser(int toUserId) {
+        return fetchReviews("SELECT * FROM reviews WHERE to_user_id = " + toUserId + " ORDER BY created_at DESC;");
+    }
+
+    public static List<Review> getReviewsFromUser(int fromUserId) {
+        return fetchReviews("SELECT * FROM reviews WHERE from_user_id = " + fromUserId + " ORDER BY created_at DESC;");
+    }
+
+    public static void addUserRating(int userId, int delta) {
+        String sql = "UPDATE users SET rating = rating + " + delta + " WHERE id = " + userId + ";";
+        executeUpdate(sql);
+    }
+
+
+}

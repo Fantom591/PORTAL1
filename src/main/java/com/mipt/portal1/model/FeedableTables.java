@@ -4,7 +4,8 @@ public enum FeedableTables {
     ITEMS("items"),
     NEWS("news"),
     TASKS("tasks"),
-    NOTIFICATIONS("notifications");
+    NOTIFICATIONS("notifications"),
+    REVIEWS("reviews");
 
     private final String tableName;
 
