@@ -14,5 +14,12 @@ services:
       - ../ddl:/docker-entrypoint-initdb.d/ddl
       - ../dml:/docker-entrypoint-initdb.d/dml
       - ../scripts/runSQL.sh:/docker-entrypoint-initdb.d/runSQL.sh
+  app:
+    build:
+      context: ../../../../..
+      dockerfile: src/main/resources/sql/config/Dockerfile
+    network_mode: service:postgres
+    stdin_open: true
+    tty: true
 volumes:
   pgdata:

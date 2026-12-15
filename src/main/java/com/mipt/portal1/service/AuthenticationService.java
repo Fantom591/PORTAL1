@@ -117,7 +117,7 @@ public class AuthenticationService {
         if ("esc".equals(description)) return null;
         User user = new User(PostgreSQL.getNewID(), email, name, description, roomNum, contact, 3);
         PostgreSQL.addUser(user, Crypto.hashPassword(password));
-        return user;
+        return PostgreSQL.getUser(PostgreSQL.getID(email));
     }
 
     public static User start() {
