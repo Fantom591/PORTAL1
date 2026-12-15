@@ -1,0 +1,25 @@
+name: portaldb
+services:
+  postgres:
+    image: postgres:16
+    container_name: portaldb
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "0"
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../ddl:/docker-entrypoint-initdb.d/ddl
+      - ../dml:/docker-entrypoint-initdb.d/dml
+      - ../scripts/runSQL.sh:/docker-entrypoint-initdb.d/runSQL.sh
+  app:
+    build:
+      context: ../../../../..
+      dockerfile: src/main/resources/sql/config/Dockerfile
+    network_mode: service:postgres
+    stdin_open: true
+    tty: true
+volumes:
+  pgdata:

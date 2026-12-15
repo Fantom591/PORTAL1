@@ -1,4 +1,4 @@
-CREATE TABLE item_responses (
+CREATE TABLE items_responses (
 item_id Integer,
 user_id Integer,
 FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE,
